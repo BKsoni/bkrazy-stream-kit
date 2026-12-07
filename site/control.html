@@ -145,12 +145,15 @@
   function mState(st) {
     M.st = st; M.seen = Date.now();
     const empty = !(st.playlists[st.playlist] && st.playlists[st.playlist].tracks.length);
-    $('mStat').textContent = st.blocked ? 'click the music source once' : (st.err ? st.err : '');
+    const mine = ((document.querySelector('script[src*="config.js"]') || {}).src || '').match(/[?&]v=([\w.-]+)/);
+    const stale = mine && st.ver !== mine[1];
+    $('mStat').textContent = stale ? 'music engine is outdated: refresh the BK Music source in OBS' : st.blocked ? 'click the music source once' : (st.err ? st.err : '');
+    if (stale) $('miniT').innerHTML = '<span style="color:#f9a825">Refresh the BK Music source (engine outdated)</span>';
     $('mTitle').textContent = st.title || (empty ? 'Playlist is empty: use Discover or add tracks' : 'Paused');
     $('mArtist').textContent = [st.artist, st.duration ? `${fmt(st.position)} / ${fmt(st.duration)}` : ''].filter(Boolean).join(' · ') || ' ';
     $('mBar').style.width = st.duration ? (st.position / st.duration * 100) + '%' : '0';
     $('mToggle').textContent = st.playing ? '❚❚ Pause' : '▶ Play'; $('miniToggle').textContent = st.playing ? '❚❚' : '▶';
-    $('miniT').innerHTML = st.title ? `${esc(st.title)} <span>· ${esc(st.artist || '')}</span>` : '<span>Nothing playing</span>';
+    if (!stale) $('miniT').innerHTML = st.title ? `${esc(st.title)} <span>· ${esc(st.artist || '')}</span>` : '<span>Nothing playing</span>';
     $('mMute').classList.toggle('on', st.muted); $('mShuffle').classList.toggle('on', st.shuffle); $('mAuto').classList.toggle('on', st.auto);
     if (document.activeElement !== $('mVol')) $('mVol').value = Math.round(st.volume * 100);
     $('mVolN').textContent = Math.round(st.volume * 100);
@@ -223,7 +226,7 @@
         const d = document.createElement('div'); d.className = 'it';
         d.innerHTML = `<img src="${esc(t.img || '')}" alt="" onerror="this.style.visibility='hidden'"><div style="min-width:0"><div class="tt">${esc(t.title)}</div><small>${esc(t.artist)} · ${fmt(t.dur || 0)}<span class="lic ${t.nc ? '' : 'ok'}">${esc(t.lic || '?')}</span></small></div><button title="Save to My links">＋</button>`;
         d.onclick = () => mSend('playList', { name: BKDiscover.label(cat, sort), tracks: D.list, start: i });
-        d.querySelector('button').onclick = ev => { ev.stopPropagation(); mSend('addCustom', { track: t }); $('dStat').textContent = 'saved to My links'; };
+        d.querySelector('button').onclick = ev => { ev.stopPropagation(); mSend('addCustom', { track: t }); ev.currentTarget.textContent = '✓'; $('dStat').textContent = 'saved to My links (tap the row to play)'; };
         box.appendChild(d);
       });
     } catch (e) { $('dStat').textContent = e.message; }

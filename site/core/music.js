@@ -56,7 +56,7 @@
     if (!tr) return;
     const old = cur, el = new Audio();
     el.preload = 'auto'; el.src = url(tr.src); el.volume = instant || !old ? 0 : 0;
-    el.onended = () => next();
+    el.onended = () => { if (pendingReload) { location.reload(); return; } next(); };
     el.onerror = () => { if (cur !== el) return; if (++errRun >= Math.max(2, P().tracks.length)) { console.warn('[music] no playable tracks'); prefs.playing = false; broadcast(); return; } setTimeout(next, 400); };
     el.onplaying = () => { errRun = 0; blocked = false; broadcast(); };
     cur = el; idx = i;
@@ -153,7 +153,7 @@
       volume: prefs.volume, muted: prefs.muted, shuffle: prefs.shuffle, auto: prefs.auto, scene,
       scenes: Object.fromEntries(['starting', 'live', 'brb', 'ending'].map(s => [s, presetFor(s)])),
       position: cur ? cur.currentTime : 0, duration: cur && isFinite(cur.duration) ? cur.duration : 0,
-      history, libCredit: lib.credit || '', surprise: prefs.surprise, hasKey: !!(window.BKDiscover && BKDiscover.key()), err: lastErr,
+      ver: BK.VQ.replace('?v=', ''), history, libCredit: lib.credit || '', surprise: prefs.surprise, hasKey: !!(window.BKDiscover && BKDiscover.key()), err: lastErr,
     };
   }
   let last = '';
@@ -170,6 +170,17 @@
     const nowSrc = cur && (P().tracks[idx] || {}).src; order = []; if (nowSrc) { const j = P().tracks.findIndex(t => t.src === nowSrc); idx = j; makeOrder(j >= 0 ? j : undefined); }
     broadcast();
   }
+
+  /* ----- pick up new deploys: reload this page at the next track boundary (or right away if paused) ----- */
+  let knownVer = null, pendingReload = false;
+  async function checkVersion() {
+    if (location.protocol === 'file:') return;
+    try {
+      const v = (await (await fetch(`${BK.ROOT}version.json?_=${Date.now()}`, { cache: 'no-store' })).json()).version;
+      if (knownVer === null) knownVer = v; else if (v && v !== knownVer) { pendingReload = true; if (!cur || cur.paused) location.reload(); }
+    } catch (_) {}
+  }
+  setInterval(checkVersion, 60000); checkVersion();
 
   /* ----- tiny debug readout (?debug) ----- */
   function paintDebug(s) {
