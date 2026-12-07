@@ -146,6 +146,8 @@
 
   /* ---------- logo (original BKRazy mark) ---------- */
   function logoMark(size = 64) {
+    // The final channel logo (config.brandAvatar) wins everywhere; the vector mark below is only the fallback.
+    if (cfg.brandAvatar) return `<img class="bk-mark bk-mark-img" src="${ROOT + cfg.brandAvatar + VQ}" width="${size}" height="${size}" alt="${esc(cfg.channel || 'BKrazy')}" style="border-radius:50%;display:block;object-fit:cover">`;
     // Slanted shield with a razor-cut "BK" monogram. Uses currentColor + --accent.
     return `<svg class="bk-mark" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="BKRazy">
       <path d="M14 4h44l-8 56H6z" fill="currentColor"/>
@@ -158,7 +160,7 @@
   }
   function wordmark() {
     const n = esc(cfg.channel || 'BKrazy');
-    return `<span class="bk-wordmark">${logoMark(44)}<span class="bk-wordmark-text">${n.slice(0, 2)}<b>${n.slice(2)}</b></span></span>`;
+    return `<span class="bk-wordmark">${logoMark(cfg.brandAvatar ? 60 : 44)}<span class="bk-wordmark-text">${n.slice(0, 2)}<b>${n.slice(2)}</b></span></span>`;
   }
 
   /* ---------- generic social glyphs (not brand logos) ---------- */
@@ -314,6 +316,7 @@
     if (flags.preview) root.classList.add('bk-preview');
     if (innerWidth !== W || innerHeight !== H) root.classList.add('bk-windowed');
     fitStage();
+    if (!$('link[rel~="icon"]')) document.head.appendChild(h('link', { rel: 'icon', href: ROOT + 'assets/brand/logo-192.png' + VQ }));
     on(msg => { if (msg.type === 'theme' && msg.name) setTheme(msg.name); });
     await setTheme(cfg.theme);
     ctx.ready && ctx.ready();
