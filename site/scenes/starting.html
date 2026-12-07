@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Starting Soon</title>
+<link rel="stylesheet" href="../core/kit.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div class="sc-shade"></div>
+  <div class="sc-avatar" id="avatar"></div>
+  <div id="fg" class="layer">
+    <div class="sc-top"><span id="wm"></span><span class="bk-chip"><i class="bk-dot"></i><span id="status">Starting soon</span></span></div>
+    <div class="sc-hero">
+      <div class="sc-kicker" id="kicker"></div>
+      <h1 class="sc-title" id="title"></h1>
+      <div class="sc-panel">
+        <div class="sc-sub"><span class="sc-sub-label" id="sub"></span><span class="sc-count" id="count">05:00</span></div>
+        <div class="sc-bar"><i id="bar"></i></div>
+      </div>
+    </div>
+    <div class="sc-bottom" id="handles"></div>
+  </div>
+</div>
+<script>
+  const { $, copy } = BK;
+  const lines = t => String(t).split('\n').map(l => `<span class="ln"><span>${BK.esc(l)}</span></span>`).join('');
+  let total = null;
+  BK.boot({
+    scene: 'starting',
+    ready() {
+      $('#wm').innerHTML = BK.wordmark();
+      $('#handles').innerHTML = BK.handlesHTML();
+      BK.mountAvatar($('#avatar'));
+      BK.countdown(({ ms, text, done }) => {
+        if (total === null || ms > total) total = ms || 1;
+        $('#count').textContent = done ? 'Any sec' : text;
+        $('#bar').style.transform = `scaleX(${total ? ms / total : 0})`;
+        $('#status').textContent = done ? 'Going live' : 'Starting soon';
+      });
+    },
+    onTheme() {
+      $('#kicker').textContent = copy('starting', 'kicker');
+      $('#title').innerHTML = lines(copy('starting', 'title'));
+      $('#sub').textContent = copy('starting', 'sub');
+    },
+  });
+</script>
+</body>
+</html>

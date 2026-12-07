@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Stream Ended</title>
+<link rel="stylesheet" href="../core/kit.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+<style>
+  [data-scene="ending"] .sc-avatar { width: 940px; height: 1060px; margin-left: -620px; }
+  .end-next { margin-top: 44px; display: flex; flex-direction: column; gap: 12px; }
+  .end-next small { font: 700 22px/1 var(--font-ui); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+  .end-next strong { font: 700 44px/1.1 var(--font-ui); }
+  .end-cta { position: absolute; right: 72px; bottom: 210px; z-index: 7; display: flex; align-items: center; gap: 18px; height: 88px; padding: 0 34px 0 14px; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 30px/1 var(--font-ui); letter-spacing: .02em; box-shadow: 0 16px 50px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .end-cta .bell { width: 62px; height: 62px; border-radius: 50%; background: var(--on-accent, #0b0b10); color: var(--accent); display: grid; place-items: center; font-size: 34px; }
+  .end-cta .bell .bk-ico { animation: ring calc(4s * var(--speed)) ease-in-out infinite; transform-origin: 50% 10%; }
+  @keyframes ring { 0%, 80%, 100% { transform: rotate(0); } 84% { transform: rotate(16deg); } 88% { transform: rotate(-14deg); } 92% { transform: rotate(10deg); } 96% { transform: rotate(-6deg); } }
+  .end-cta { opacity: 0; transform: translateY(30px) scale(.96); transition: all calc(.8s * var(--speed)) var(--ease) 1.2s; }
+  .bk-in .end-cta { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div class="sc-shade"></div>
+  <div class="sc-avatar" id="avatar"></div>
+  <div id="fg" class="layer">
+    <div class="sc-top"><span id="wm"></span><span class="bk-chip"><i class="bk-dot"></i>Offline</span></div>
+    <div class="sc-hero">
+      <div class="sc-kicker" id="kicker"></div>
+      <h1 class="sc-title" id="title"></h1>
+      <div class="end-next sc-extra"><small id="sub"></small><strong id="next"></strong></div>
+    </div>
+    <div class="end-cta"><span class="bell" id="bell"></span>Subscribe &amp; ring the bell</div>
+    <div class="sc-bottom" id="handles"></div>
+  </div>
+</div>
+<script>
+  const { $, copy, cfg } = BK;
+  const lines = t => String(t).split('\n').map(l => `<span class="ln"><span>${BK.esc(l)}</span></span>`).join('');
+  BK.boot({
+    scene: 'ending',
+    ready() {
+      $('#wm').innerHTML = BK.wordmark();
+      $('#handles').innerHTML = BK.handlesHTML();
+      $('#bell').innerHTML = BK.icon('bell');
+      $('#next').textContent = cfg.nextStream || '';
+      BK.mountAvatar($('#avatar'));
+    },
+    onTheme() {
+      $('#kicker').textContent = copy('ending', 'kicker');
+      $('#title').innerHTML = lines(copy('ending', 'title'));
+      $('#sub').textContent = copy('ending', 'sub');
+    },
+  });
+</script>
+</body>
+</html>

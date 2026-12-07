@@ -1,0 +1,2 @@
+/* Theme-specific CSS. Scope everything with [data-theme="<name>"] */
+[data-theme="_template"] .sc-title .ln:nth-child(2) > span { color: var(--accent); }

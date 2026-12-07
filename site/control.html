@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Stream Control</title>
+<script src="config.js"></script>
+<style>
+  @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 500 14px/1.4 'Space Grotesk', system-ui, sans-serif; background: #111114; color: #eee; padding: 14px; }
+  h1 { font-size: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  h1 small { font-weight: 500; color: #888; font-size: 12px; }
+  section { background: #1b1b20; border: 1px solid #2a2a31; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  h2 { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #9a9aa6; margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-weight: 700; border: 1px solid #34343d; background: #24242b; color: #eee; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  button:hover { border-color: #c6ff3d; }
+  button.on { background: #c6ff3d; color: #111; border-color: #c6ff3d; }
+  input, select { font: inherit; background: #111114; color: #eee; border: 1px solid #34343d; border-radius: 8px; padding: 8px 10px; width: 100%; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .note { color: #777; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>BKRazy Control <small id="status">ready</small></h1>
+
+<section>
+  <h2>Theme (all scenes)</h2>
+  <div class="row" id="themes"></div>
+</section>
+
+<section>
+  <h2>Live widgets</h2>
+  <div class="row" id="widgets"></div>
+</section>
+
+<section>
+  <h2>Layout</h2>
+  <div class="row" id="layouts"></div>
+</section>
+
+<section>
+  <h2>Test alert</h2>
+  <div class="grid">
+    <select id="aKind"><option value="follow">Follow</option><option value="sub">Member / Sub</option><option value="superchat">Super Chat</option><option value="raid">Raid</option></select>
+    <input id="aUser" placeholder="Username" value="NeonDrifter">
+  </div>
+  <div class="grid"><input id="aAmt" placeholder="Amount (₹500 / 25 viewers)"><input id="aMsg" placeholder="Message (optional)"></div>
+  <button id="send">Send alert</button>
+</section>
+
+<section>
+  <h2>Chat's challenge</h2>
+  <input id="cText" placeholder="Challenge text" style="margin-bottom:6px">
+  <div class="row"><button id="cShow">Show / update</button><button id="cHide">Hide</button></div>
+</section>
+
+<section>
+  <h2>Goal</h2>
+  <div class="grid"><input id="gCur" type="number" placeholder="Current"><input id="gTgt" type="number" placeholder="Target"></div>
+  <button id="gSet">Update goal</button>
+</section>
+
+<section>
+  <h2>Countdown</h2>
+  <div class="row"><button data-min="2">2 min</button><button data-min="5">5 min</button><button data-min="10">10 min</button><button data-min="15">15 min</button></div>
+</section>
+
+<p class="note">Add this page to OBS via <b>Docks → Custom Browser Docks</b>, using the same base URL as your browser sources. Control only reaches scenes served from the same address.</p>
+
+<script>
+  const cfg = window.BK_CONFIG;
+  const bc = (() => { try { return new BroadcastChannel('bkrazy-kit'); } catch (e) { return null; } })();
+  const send = (msg) => {
+    try { bc && bc.postMessage(msg); } catch (_) {}
+    try { localStorage.setItem('bkrazy-kit', JSON.stringify({ msg, t: Date.now() + Math.random() })); } catch (_) {}
+    const s = document.getElementById('status'); s.textContent = 'sent: ' + msg.type; setTimeout(() => s.textContent = 'ready', 1500);
+  };
+  const $ = id => document.getElementById(id);
+  const btn = (label, fn, on) => { const b = document.createElement('button'); b.textContent = label; if (on) b.classList.add('on'); b.onclick = () => fn(b); return b; };
+  const exclusive = (wrap, b) => { wrap.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+
+  ['sunset', 'tactical', 'core'].forEach(t => $('themes').appendChild(btn(t, b => { exclusive($('themes'), b); send({ type: 'theme', name: t }); }, t === cfg.theme)));
+  Object.keys(cfg.widgets).forEach(w => $('widgets').appendChild(btn(w, b => { b.classList.toggle('on'); send({ type: 'widget', name: w, on: b.classList.contains('on') }); }, cfg.widgets[w])));
+  Object.keys(cfg.layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); send({ type: 'layout', name: l }); }, l === cfg.layout)));
+
+  $('send').onclick = () => send({ type: 'alert', kind: $('aKind').value, user: $('aUser').value, amount: $('aAmt').value, text: $('aMsg').value });
+  $('cText').value = cfg.challenge.text;
+  $('cShow').onclick = () => send({ type: 'challenge', text: $('cText').value, on: true });
+  $('cHide').onclick = () => send({ type: 'challenge', on: false });
+  $('gCur').value = cfg.goal.current; $('gTgt').value = cfg.goal.target;
+  $('gSet').onclick = () => send({ type: 'goal', current: +$('gCur').value, target: +$('gTgt').value });
+  document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => send({ type: 'countdown', minutes: +b.dataset.min }));
+</script>
+</body>
+</html>

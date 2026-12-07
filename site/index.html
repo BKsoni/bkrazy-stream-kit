@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy Stream Kit</title>
+<style>
+  @font-face { font-family: 'Anton'; src: url('core/fonts/anton-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0d0d10; color: #f4f1ea; font: 500 15px/1.5 'Space Grotesk', system-ui, sans-serif; padding: 28px 20px 60px; }
+  header { max-width: 1200px; margin: 0 auto 22px; display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; }
+  h1 { font: 400 54px/0.95 'Anton', sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+  h1 span { color: #c6ff3d; }
+  header p { color: #9a978f; max-width: 460px; }
+  .bar { max-width: 1200px; margin: 0 auto 22px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar b { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #9a978f; margin-right: 6px; }
+  .pill { border: 1px solid #2e2e35; background: #18181c; color: #f4f1ea; padding: 9px 16px; border-radius: 999px; cursor: pointer; font: 700 14px 'Space Grotesk', sans-serif; }
+  .pill.on { background: #c6ff3d; color: #0d0d10; border-color: #c6ff3d; }
+  .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .card { background: #151518; border: 1px solid #25252b; border-radius: 18px; overflow: hidden; }
+  .frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: #000; }
+  .frame iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .meta { padding: 12px 14px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .meta strong { font-size: 16px; }
+  .meta small { display: block; color: #8d8a83; font-size: 12px; }
+  .meta a { color: #0d0d10; background: #f4f1ea; text-decoration: none; font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+  footer { max-width: 1200px; margin: 28px auto 0; color: #8d8a83; font-size: 14px; display: flex; flex-wrap: wrap; gap: 18px; }
+  footer a { color: #c6ff3d; }
+</style>
+<script>
+  /* ONE URL FOR OBS:  https://<site>/?scene=starting | live | brb | ending
+     (any other params pass through, e.g. ?scene=live&layout=classic). No scene → this hub page. */
+  (function () {
+    const q = new URLSearchParams(location.search), sc = q.get('scene');
+    if (!['starting', 'live', 'brb', 'ending'].includes(sc)) return;
+    q.delete('scene');
+    const rest = q.toString();
+    location.replace(`scenes/${sc}.html${rest ? '?' + rest : ''}${location.hash}`);
+  })();
+</script>
+</head>
+<body>
+<header>
+  <h1>BKRazy<br><span>Stream Kit</span></h1>
+  <p>Four vertical 1080×1920 scenes built on one engine. Switch themes below; each tile opens as a standalone page you can paste into OBS as a Browser Source.</p>
+</header>
+<div class="bar" id="urls" style="flex-wrap:wrap"><b>OBS URLs</b></div>
+<div class="bar" id="themes"><b>Theme</b></div>
+<div class="grid" id="grid"></div>
+<footer>
+  <a href="control.html" target="_blank">Open control panel →</a>
+  <a href="#" id="guides" target="_blank">Live layout guides →</a>
+  <span>Live tile shows stand-in cam + game (?preview=1). In OBS use the URL without it.</span>
+</footer>
+<script>
+  const SCENES = [
+    { id: 'starting', name: 'Starting Soon', note: 'Countdown · avatar' },
+    { id: 'live', name: 'Main Live', note: 'Transparent overlay', q: 'preview=1&demo=1' },
+    { id: 'brb', name: 'Be Right Back', note: 'Away timer · rotating lines' },
+    { id: 'ending', name: 'Stream Ended', note: 'Next stream · subscribe CTA' },
+  ];
+  const THEMES = { sunset: 'Sunset City', tactical: 'Tactical', core: 'BKRazy Core' };
+  let theme = new URLSearchParams(location.search).get('theme') || 'sunset';
+  const bar = document.getElementById('themes'), grid = document.getElementById('grid');
+  Object.entries(THEMES).forEach(([k, v]) => {
+    const b = document.createElement('button'); b.className = 'pill'; b.textContent = v; b.dataset.k = k;
+    b.onclick = () => { theme = k; render(); }; bar.appendChild(b);
+  });
+  function render() {
+    bar.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.k === theme));
+    grid.innerHTML = '';
+    SCENES.forEach(s => {
+      const url = `scenes/${s.id}.html?theme=${theme}${s.q ? '&' + s.q : ''}`;
+      const card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = `<div class="frame"><iframe src="${url}" loading="lazy" title="${s.name}"></iframe></div>
+        <div class="meta"><div><strong>${s.name}</strong><small>${s.note}</small></div><a href="${url}" target="_blank">Open</a></div>`;
+      grid.appendChild(card);
+    });
+    document.getElementById('guides').href = `scenes/live.html?theme=${theme}&guides=1&preview=1`;
+    fit();
+  }
+  function fit() { document.querySelectorAll('.frame').forEach(f => { f.firstElementChild.style.transform = `scale(${f.clientWidth / 1080})`; }); }
+  addEventListener('resize', fit);
+  /* one base URL for everything in OBS: copy-ready links */
+  (function () {
+    const base = location.href.split('?')[0].split('#')[0].replace(/index\.html$/, '');
+    const bar = document.getElementById('urls');
+    [['Starting', base + '?scene=starting'], ['Live overlay', base + '?scene=live'], ['BRB', base + '?scene=brb'], ['Ending', base + '?scene=ending'], ['Control dock', base + 'control.html']].forEach(([n, u]) => {
+      const b = document.createElement('button'); b.className = 'pill'; b.textContent = 'Copy ' + n; b.title = u;
+      b.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).catch(() => prompt('Copy this URL', u)); b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy ' + n, 1200); };
+      bar.appendChild(b);
+    });
+  })();
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+/* SUNSET CITY — flavour on top of core tokens */
+[data-theme="sunset"] .sc-title .ln:nth-child(2) > span {
+  background: linear-gradient(90deg, #ffd23f, #ff7a8a 55%, #ff4fa3); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+[data-theme="sunset"] .sc-title { filter: drop-shadow(0 10px 30px rgba(60, 10, 80, .35)); }
+[data-theme="sunset"] .sc-kicker { color: #fff3d6; }
+
+.ss { position: absolute; inset: 0; }
+.ss-win { animation: ssWin 6s ease-in-out infinite; }
+@keyframes ssWin { 0%, 100% { opacity: .9; } 45% { opacity: .25; } 55% { opacity: .85; } }
+.ss-shim { animation: ssShim calc(4s * var(--speed)) ease-in-out infinite; opacity: .5; }
+@keyframes ssShim { 0%, 100% { opacity: .15; transform: translateX(0); } 50% { opacity: .7; transform: translateX(14px); } }
+.ss-star { animation: ssStar 4s ease-in-out infinite; }
+@keyframes ssStar { 0%, 100% { opacity: .9; } 50% { opacity: .2; } }
+.ss-cloud { animation: ssCloud linear infinite; }
+@keyframes ssCloud { from { transform: translateX(-420px); } to { transform: translateX(1200px); } }
+.ss-sun { animation: ssSun calc(10s * var(--speed)) ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ssSun { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+.ss-glow { animation: ssGlow calc(8s * var(--speed)) ease-in-out infinite; }
+@keyframes ssGlow { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+@keyframes ssCarR { from { transform: translateX(-30px); } to { transform: translateX(1110px); } }
+@keyframes ssCarL { from { transform: translateX(1110px); } to { transform: translateX(-30px); } }
+.ss-palm { animation: ssSway ease-in-out infinite alternate; }
+@keyframes ssSway { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
+.ss-dust { opacity: 0; animation: ssDust linear infinite; }
+@keyframes ssDust { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .55; } 85% { opacity: .35; } 100% { opacity: 0; transform: translateY(-520px); } }
+
+/* live overlay accents */
+[data-theme="sunset"] .lv-brackets i { --bracket: #ffd23f; }
+
+/* artwork-mode overlay */
+.ss-artfx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ss-sweep { position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,220,240,.10), transparent); animation: ssSweep calc(14s * var(--speed)) ease-in-out infinite; }
+@keyframes ssSweep { 0%, 60% { left: -60%; } 100% { left: 140%; } }

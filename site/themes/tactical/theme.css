@@ -1,0 +1,30 @@
+/* TACTICAL — sharp edges, restrained red */
+[data-theme="tactical"] .bk-chip,
+[data-theme="tactical"] .sc-bottom .bk-handles,
+[data-theme="tactical"] .lv-identity,
+[data-theme="tactical"] .lv-alert,
+[data-theme="tactical"] .lv-challenge-body,
+[data-theme="tactical"] .end-cta { border-radius: 2px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+[data-theme="tactical"] .lv-alert-ico, [data-theme="tactical"] .end-cta .bell { border-radius: 2px; }
+[data-theme="tactical"] .sc-title { font-weight: 700; }
+[data-theme="tactical"] .sc-title .ln:nth-child(2) > span { color: var(--tac, var(--accent)); }
+[data-theme="tactical"] .sc-kicker::before { width: 20px; height: 20px; border-radius: 0; background: var(--tac, var(--accent)); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+[data-theme="tactical"] .sc-bar { border-radius: 0; height: 4px; }
+[data-theme="tactical"] .sc-bar > i { background: var(--tac, var(--accent)); }
+[data-theme="tactical"] .brb-load i::after { background: var(--tac, var(--accent)); }
+[data-theme="tactical"] .lv-brackets i { border-radius: 0 !important; }
+[data-theme="tactical"] .lv-seam { height: 3px; background: linear-gradient(90deg, var(--accent) 0 30%, rgba(236,232,225,.6) 30% 31%, transparent 31% 69%, rgba(236,232,225,.6) 69% 70%, var(--accent) 70%); }
+[data-theme="tactical"] .lv-challenge-tag { border-radius: 0; }
+
+.tc { position: absolute; inset: 0; }
+.tc-ret { animation: tcSpin calc(60s * var(--speed)) linear infinite; }
+@keyframes tcSpin { to { transform: rotate(360deg); } }
+.tc-pulse { animation: tcPulse calc(5s * var(--speed)) ease-in-out infinite; }
+@keyframes tcPulse { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+.tc-scan { animation: tcScan calc(7s * var(--speed)) linear infinite; }
+@keyframes tcScan { from { transform: translateY(-200px); } to { transform: translateY(1920px); } }
+.tc-blink { animation: tcBlink 1.4s steps(1) infinite; }
+@keyframes tcBlink { 50% { opacity: 0; } }
+.tc-p2 { animation: tcSlide calc(14s * var(--speed)) ease-in-out infinite alternate; }
+.tc-p3 { animation: tcSlide calc(18s * var(--speed)) ease-in-out infinite alternate-reverse; }
+@keyframes tcSlide { from { transform: translateX(0); } to { transform: translateX(-30px); } }

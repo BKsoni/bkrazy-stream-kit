@@ -1,0 +1,330 @@
+/* ==========================================================================
+   BKRazy Stream Kit — core engine
+   Shared by every scene. You should not need to edit this file:
+   change config.js, or add a theme folder.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const W = 1080, H = 1920;
+  const ROOT = (function () {
+    const src = document.currentScript && document.currentScript.src;
+    return src ? src.replace(/core\/kit\.js(\?.*)?$/, '') : '../';
+  })();
+  /* Cache-busting: the deploy stamps scripts as kit.js?v=<commit>. Every asset we load inherits it. */
+  const VQ = (function () {
+    const m = document.currentScript && document.currentScript.src.match(/[?&]v=([\w.-]+)/);
+    return m ? '?v=' + m[1] : '';
+  })();
+  const CHANNEL = 'bkrazy-kit';
+
+  /* ---------- config + URL overrides ---------- */
+  const params = new URLSearchParams(location.search);
+  const base = JSON.parse(JSON.stringify(window.BK_CONFIG || {}));
+  const cfg = Object.assign({ theme: 'sunset', animSpeed: 1, widgets: {}, layouts: {} }, base);
+  if (params.get('theme')) cfg.theme = params.get('theme');
+  if (params.get('layout')) cfg.layout = params.get('layout');
+  if (params.get('speed')) cfg.animSpeed = parseFloat(params.get('speed')) || 1;
+  if (params.get('countdown')) { cfg.countdownMinutes = parseFloat(params.get('countdown')); cfg.countdownUntil = null; }
+  if (params.get('until')) cfg.countdownUntil = params.get('until');
+  if (params.get('avatar')) cfg.avatar = params.get('avatar');
+  if (params.get('art')) cfg.useArt = params.get('art') !== '0';
+  // widgets: ?show=goal,challenge&hide=band
+  (params.get('show') || '').split(',').filter(Boolean).forEach(n => cfg.widgets[n] = true);
+  (params.get('hide') || '').split(',').filter(Boolean).forEach(n => cfg.widgets[n] = false);
+  const flags = {
+    guides: params.has('guides'),
+    preview: params.has('preview'),      // fake cam/game placeholders in live scene
+    still: params.has('still'),          // freeze intro animations (screenshots)
+  };
+
+  /* ---------- tiny helpers ---------- */
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const h = (tag, attrs = {}, html = '') => {
+    const el = document.createElement(tag);
+    for (const k in attrs) {
+      if (k === 'style' && typeof attrs[k] === 'object') Object.assign(el.style, attrs[k]);
+      else el.setAttribute(k, attrs[k]);
+    }
+    if (html) el.innerHTML = html;
+    return el;
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(Math.floor(n)).padStart(2, '0');
+
+  /* ---------- stage: fixed 1080x1920, scaled to fit any window ---------- */
+  function fitStage() {
+    const stage = $('#stage'); if (!stage) return;
+    const s = Math.min(innerWidth / W, innerHeight / H);
+    stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+  }
+  addEventListener('resize', fitStage);
+
+  /* ---------- control bus (control.html → scenes) ---------- */
+  const listeners = [];
+  let bc = null;
+  try { bc = new BroadcastChannel(CHANNEL); bc.onmessage = e => dispatch(e.data); } catch (e) { /* file:// in some browsers */ }
+  addEventListener('storage', e => { if (e.key === CHANNEL && e.newValue) { try { dispatch(JSON.parse(e.newValue).msg); } catch (_) {} } });
+  function dispatch(msg) { if (msg && msg.type) listeners.forEach(fn => fn(msg)); }
+  function send(msg) {
+    try { bc && bc.postMessage(msg); } catch (_) {}
+    try { localStorage.setItem(CHANNEL, JSON.stringify({ msg, t: Date.now() + Math.random() })); } catch (_) {}
+    dispatch(msg); // also apply locally (control panel preview)
+  }
+
+  /* ---------- theme registry + loader ---------- */
+  const themes = {};
+  let current = null, bgCleanup = null, sceneCtx = null;
+  const pending = {};
+
+  function registerTheme(name, def) { themes[name] = Object.assign({ name }, def); if (pending[name]) { pending[name](); delete pending[name]; } }
+
+  function loadTheme(name) {
+    return new Promise((resolve) => {
+      document.querySelectorAll('[data-bk-theme-asset]').forEach(n => n.remove());
+      const css = h('link', { rel: 'stylesheet', href: `${ROOT}themes/${name}/theme.css${VQ}`, 'data-bk-theme-asset': '' });
+      document.head.appendChild(css);
+      if (themes[name]) return resolve(themes[name]);
+      pending[name] = () => resolve(themes[name]);
+      const js = h('script', { src: `${ROOT}themes/${name}/theme.js${VQ}`, 'data-bk-theme-asset': '' });
+      js.onerror = () => { console.warn('[BK] theme not found:', name, '→ falling back to core'); delete pending[name]; if (name !== 'core') loadTheme('core').then(resolve); };
+      document.head.appendChild(js);
+    });
+  }
+
+  function applyTheme(theme) {
+    current = theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme.name;
+    // clear previous inline vars
+    [...root.style].filter(p => p.startsWith('--')).forEach(p => root.style.removeProperty(p));
+    Object.entries(theme.vars || {}).forEach(([k, v]) => root.style.setProperty(k, v));
+    root.style.setProperty('--speed', 1 / (cfg.animSpeed || 1));
+
+    // background: video if the theme ships one for this scene, else procedural
+    const bg = $('#bg');
+    if (bg && sceneCtx && sceneCtx.background !== false) {
+      if (bgCleanup) { try { bgCleanup(); } catch (_) {} bgCleanup = null; }
+      bg.innerHTML = '';
+      const art = cfg.useArt !== false && theme.art && (theme.art[sceneCtx.scene] || theme.art.default);
+      document.documentElement.classList.toggle('bk-art', !!art);
+      document.documentElement.classList.toggle('bk-art-low', !!(art && art.layout === 'low'));
+      const vid = theme.video && (theme.video[sceneCtx.scene] || theme.video.default);
+      if (art) {
+        // hero artwork: looping video (falls back to the still), graded per scene
+        const wrap = h('div', { class: 'bk-art-wrap', style: art.grade ? { filter: art.grade } : {} });
+        if (art.src) {
+          const v = h('video', { autoplay: '', muted: '', loop: '', playsinline: '', src: ROOT + art.src + VQ, poster: art.poster ? ROOT + art.poster + VQ : '', class: 'bk-bgvideo' });
+          v.muted = true; wrap.appendChild(v);
+        } else if (art.poster) wrap.appendChild(h('img', { src: ROOT + art.poster + VQ, class: 'bk-bgvideo', alt: '' }));
+        bg.appendChild(wrap);
+        if (art.tint) bg.appendChild(h('div', { class: 'bk-art-tint', style: { background: art.tint } }));
+        if (typeof theme.artFx === 'function') bgCleanup = theme.artFx(bg, { scene: sceneCtx.scene }) || null;
+      } else if (vid) {
+        const v = h('video', { autoplay: '', muted: '', loop: '', playsinline: '', src: ROOT + vid + VQ, class: 'bk-bgvideo' });
+        v.muted = true; bg.appendChild(v);
+      } else if (typeof theme.background === 'function') {
+        bgCleanup = theme.background(bg, { scene: sceneCtx.scene, speed: cfg.animSpeed || 1, kit: BK }) || null;
+      }
+    }
+    sceneCtx && sceneCtx.onTheme && sceneCtx.onTheme(theme);
+  }
+
+  async function setTheme(name) { const t = await loadTheme(name); applyTheme(t); }
+
+  /* ---------- copy: theme text with per-scene fallbacks ---------- */
+  const DEFAULT_COPY = {
+    starting: { kicker: 'Welcome in', title: 'Stream\nStarting', sub: 'Grab a seat — we go live in' },
+    brb:      { kicker: 'Intermission', title: 'Be Right\nBack', sub: '' },
+    ending:   { kicker: 'GG — thanks for hanging out', title: 'Stream\nEnded', sub: 'Next stream' },
+    live:     { tag: 'Gaming · Live' },
+  };
+  const copy = (scene, key) => {
+    const t = current && current.copy && current.copy[scene];
+    return (t && t[key] != null) ? t[key] : (DEFAULT_COPY[scene] || {})[key];
+  };
+
+  /* ---------- logo (original BKRazy mark) ---------- */
+  function logoMark(size = 64) {
+    // Slanted shield with a razor-cut "BK" monogram. Uses currentColor + --accent.
+    return `<svg class="bk-mark" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="BKRazy">
+      <path d="M14 4h44l-8 56H6z" fill="currentColor"/>
+      <g transform="translate(12.5 17) scale(.84) translate(-15.8 -15)"><path d="M19 15h11.5c5 0 7.8 2.4 7.2 6.4-.4 2.6-2.1 4.2-4.4 4.8 2.8.6 4.3 2.7 3.8 5.7-.7 4.4-4.2 6.6-9.6 6.6H15.8z
+               M24.2 21l-.8 5.3h4.6c1.8 0 2.9-.9 3.1-2.6.3-1.7-.7-2.7-2.6-2.7z
+               M22.6 31.4l-.9 5.6h5c2 0 3.2-1 3.5-2.8.3-1.8-.8-2.8-2.9-2.8z" fill="var(--logo-ink, #0b0b10)" fill-rule="evenodd"/>
+      <path d="M42 15h6.4l-2.2 10.8L55 15h7.6L52 27.4 58.4 39h-7.6l-4.5-8.9-1.8 8.9H38z" fill="var(--logo-ink, #0b0b10)"/></g>
+      <path d="M8 48 L58 40 L57 44 L7.4 52z" fill="var(--accent)"/>
+    </svg>`;
+  }
+  function wordmark() {
+    const n = esc(cfg.channel || 'BKrazy');
+    return `<span class="bk-wordmark">${logoMark(44)}<span class="bk-wordmark-text">${n.slice(0, 2)}<b>${n.slice(2)}</b></span></span>`;
+  }
+
+  /* ---------- generic social glyphs (not brand logos) ---------- */
+  const ICONS = {
+    youtube:   '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>',
+    x:         '<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    twitch:    '<svg viewBox="0 0 24 24"><path d="M4 3h16v11l-5 5h-4l-3 3v-3H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11 7v4M15 7v4" stroke="currentColor" stroke-width="2"/></svg>',
+    discord:   '<svg viewBox="0 0 24 24"><path d="M4 6.5C4 5.1 5.1 4 6.5 4h11C18.9 4 20 5.1 20 6.5v8c0 1.4-1.1 2.5-2.5 2.5H11l-4.5 3.5V17h0C5.1 17 4 15.9 4 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.5" cy="10.5" r="1.3" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1.3" fill="currentColor"/></svg>',
+    kick:      '<svg viewBox="0 0 24 24"><path d="M13 2L5 13.5h6L10 22l9-12h-6z" fill="currentColor"/></svg>',
+    bell:      '<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    heart:     '<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20z" fill="currentColor"/></svg>',
+    star:      '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z" fill="currentColor"/></svg>',
+    bolt:      '<svg viewBox="0 0 24 24"><path d="M13 2L5 13.5h6L10 22l9-12h-6z" fill="currentColor"/></svg>',
+    users:     '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .6 3.2 2.4 3.5 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    target:    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>',
+  };
+  const icon = n => `<i class="bk-ico">${ICONS[n] || ICONS.star}</i>`;
+  function handlesHTML(cls = '') {
+    return `<ul class="bk-handles ${cls}">${(cfg.handles || []).map(s => `<li>${icon(s.icon)}<span>${esc(s.text)}</span></li>`).join('')}</ul>`;
+  }
+
+  /* ---------- avatar: user PNG if present, else silhouette placeholder ---------- */
+  function avatarPlaceholder() {
+    return `<svg class="bk-avatar-svg" viewBox="0 0 600 820" preserveAspectRatio="xMidYMax meet">
+      <defs>
+        <linearGradient id="bkLens" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="var(--accent-2)"/><stop offset=".55" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-3, #6b5bff)"/>
+        </linearGradient>
+        <linearGradient id="bkBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--avatar-body-top, #1a1726)"/><stop offset="1" stop-color="var(--avatar-body-bot, #07060b)"/>
+        </linearGradient>
+        <filter id="bkRimBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
+        <clipPath id="bkLensClip"><rect x="214" y="320" width="76" height="56" rx="12"/><rect x="310" y="320" width="76" height="56" rx="12"/></clipPath>
+        <g id="bkSil">
+          <!-- jacket / shoulders -->
+          <path d="M18 820 C 30 690, 120 618, 214 592 L 252 572 L 348 572 L 386 592 C 480 618, 570 690, 582 820 Z"/>
+          <!-- neck -->
+          <path d="M252 452 L348 452 L356 590 Q300 618 244 590 Z"/>
+          <!-- head -->
+          <path d="M196 330 C 190 236, 238 196, 300 196 C 362 196, 410 236, 404 330 C 402 402, 380 468, 340 500 Q 300 524 260 500 C 220 468, 198 402, 196 330 Z"/>
+          <!-- ears -->
+          <ellipse cx="196" cy="356" rx="16" ry="30"/><ellipse cx="404" cy="356" rx="16" ry="30"/>
+          <!-- swept-back hair with volume -->
+          <path d="M196 322 C 182 270, 188 214, 218 184 C 236 164, 256 150, 284 146 C 314 140, 346 140, 372 150
+                   C 404 162, 426 190, 430 226 C 434 258, 424 290, 410 318 C 406 284, 396 262, 380 250
+                   C 352 236, 320 244, 292 240 C 262 236, 238 234, 222 252 C 208 268, 202 296, 196 322 Z"/>
+        </g>
+      </defs>
+      <g class="bk-av-breathe">
+        <!-- rim lights (offset silhouettes, blurred) -->
+        <use href="#bkSil" transform="translate(-7 -3)" fill="var(--rim-left, var(--accent-2))" filter="url(#bkRimBlur)" opacity=".95"/>
+        <use href="#bkSil" transform="translate(7 -2)" fill="var(--rim-right, var(--accent))" filter="url(#bkRimBlur)" opacity=".95"/>
+        <use href="#bkSil" fill="url(#bkBody)"/>
+        <!-- denim jacket details -->
+        <path d="M252 576 L230 690 L300 640 L370 690 L348 576" fill="none" stroke="var(--avatar-stitch, rgba(255,255,255,.10))" stroke-width="4"/>
+        <path d="M120 712 h80 M400 712 h80" stroke="var(--avatar-stitch, rgba(255,255,255,.10))" stroke-width="3" stroke-dasharray="7 6"/>
+        <!-- face: very low light so it reads as backlit -->
+        <path d="M206 330 C 204 250, 246 224, 300 224 C 354 224, 396 250, 394 330 C 392 398, 372 458, 336 488 Q 300 508 264 488 C 228 458, 208 398, 206 330 Z" fill="var(--avatar-face, #241a22)"/>
+        <!-- swept-back hair strands -->
+        <g fill="none" stroke="var(--avatar-strand, rgba(255,255,255,.12))" stroke-width="3" stroke-linecap="round">
+          <path d="M232 240 C 246 204, 274 176, 330 160"/><path d="M262 238 C 280 206, 318 186, 380 178"/>
+          <path d="M300 240 C 322 216, 358 204, 414 210"/><path d="M214 272 C 214 230, 232 200, 262 178"/>
+        </g>
+        <path d="M222 248 C 238 230, 262 232, 292 236" fill="none" stroke="var(--rim-left, var(--accent-2))" stroke-opacity=".35" stroke-width="3"/>
+        <!-- beard + moustache -->
+        <path d="M212 372 C 216 430, 240 478, 270 500 Q 300 522 330 500 C 360 478, 384 430, 388 372
+                 C 378 408, 360 440, 338 452 C 320 448, 280 448, 262 452 C 240 440, 222 408, 212 372 Z" fill="var(--avatar-hair, #07060a)"/>
+        <path d="M256 438 C 270 418, 290 416, 300 422 C 310 416, 330 418, 344 438 C 330 432, 316 432, 300 434 C 284 432, 270 432, 256 438 Z" fill="var(--avatar-hair, #07060a)"/>
+        <path d="M282 452 Q 300 458 318 452" fill="none" stroke="var(--rim-right, var(--accent))" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/>
+        <!-- brows -->
+        <path d="M222 312 Q 250 298 284 308 L 282 316 Q 252 308 224 320 Z M316 308 Q 350 298 378 312 L 376 320 Q 348 308 318 316 Z" fill="var(--avatar-hair, #07060a)"/>
+        <!-- glasses: the signature -->
+        <g class="bk-av-glasses">
+          <rect x="214" y="320" width="76" height="56" rx="12" fill="url(#bkLens)" opacity=".78"/>
+          <rect x="310" y="320" width="76" height="56" rx="12" fill="url(#bkLens)" opacity=".78"/>
+          <g clip-path="url(#bkLensClip)"><rect class="bk-av-glint" x="150" y="300" width="22" height="110" fill="#fff" opacity=".55" transform="skewX(-24)"/></g>
+          <rect x="214" y="320" width="76" height="56" rx="12" fill="none" stroke="#050408" stroke-width="9"/>
+          <rect x="310" y="320" width="76" height="56" rx="12" fill="none" stroke="#050408" stroke-width="9"/>
+          <path d="M290 338 Q 300 330 310 338" fill="none" stroke="#050408" stroke-width="8"/>
+          <path d="M214 336 L 192 330 M386 336 L 408 330" stroke="#050408" stroke-width="8" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+
+  function mountAvatar(el) {
+    if (!el) return;
+    el.classList.add('bk-avatar');
+    if (cfg.avatar === 'none' || cfg.avatar === '0') { el.style.display = 'none'; return; }
+    const src = /^(https?:|data:|\/)/.test(cfg.avatar || '') ? cfg.avatar : ROOT + (cfg.avatar || '') + VQ;
+    const img = new Image();
+    img.className = 'bk-avatar-img';
+    img.alt = cfg.channel || 'avatar';
+    img.onload = () => { el.innerHTML = ''; el.appendChild(img); el.dataset.kind = 'image'; };
+    img.onerror = () => { el.innerHTML = avatarPlaceholder(); el.dataset.kind = 'placeholder'; };
+    el.innerHTML = avatarPlaceholder(); el.dataset.kind = 'placeholder';
+    if (cfg.avatar) img.src = src;
+  }
+
+  /* ---------- countdown ---------- */
+  function countdown(onTick) {
+    let end;
+    const reset = (mins) => {
+      if (mins != null) { end = Date.now() + mins * 60000; return; }
+      if (cfg.countdownUntil) {
+        const [hh, mm] = cfg.countdownUntil.split(':').map(Number);
+        const d = new Date(); d.setHours(hh, mm || 0, 0, 0);
+        if (d < Date.now() - 6 * 3600e3) d.setDate(d.getDate() + 1);
+        end = d.getTime();
+      } else end = Date.now() + (cfg.countdownMinutes || 5) * 60000;
+    };
+    reset();
+    const tick = () => {
+      const ms = Math.max(0, end - Date.now());
+      const s = Math.ceil(ms / 1000);
+      onTick({ ms, text: s >= 3600 ? `${pad(s / 3600)}:${pad(s % 3600 / 60)}:${pad(s % 60)}` : `${pad(s / 60)}:${pad(s % 60)}`, done: ms === 0 });
+    };
+    tick(); const id = setInterval(tick, 250);
+    on(msg => { if (msg.type === 'countdown') { reset(msg.minutes); tick(); } });
+    return { stop: () => clearInterval(id), reset };
+  }
+
+  function on(fn) { listeners.push(fn); }
+
+
+  /* ---------- auto-update: reload when a new deploy lands ----------
+     The deploy writes version.json (commit id + time). Every scene polls it and reloads itself when it changes,
+     so "git push" is the only step between an edit and OBS showing it.
+     Off with ?autoupdate=0 or autoUpdate:false in config.js.  Never runs from file://  */
+  function autoUpdate() {
+    if (location.protocol === 'file:' || params.get('autoupdate') === '0' || cfg.autoUpdate === false) return;
+    const every = Math.max(15, +cfg.updateCheckSeconds || 60) * 1000;
+    let known = null;
+    const check = async () => {
+      try {
+        const r = await fetch(`${ROOT}version.json?_=${Date.now()}`, { cache: 'no-store' });
+        if (!r.ok) return;
+        const v = (await r.json()).version;
+        if (known === null) known = v;
+        else if (v && v !== known) { console.info('[BK] new version', v, '→ reloading'); location.reload(); }
+      } catch (e) { /* offline blip: try again next tick */ }
+    };
+    check(); setInterval(check, every);
+  }
+
+  /* ---------- boot ---------- */
+  async function boot(ctx) {
+    sceneCtx = ctx;
+    const root = document.documentElement;
+    root.dataset.scene = ctx.scene;
+    if (flags.still) root.classList.add('bk-still');
+    if (flags.preview) root.classList.add('bk-preview');
+    if (innerWidth !== W || innerHeight !== H) root.classList.add('bk-windowed');
+    fitStage();
+    on(msg => { if (msg.type === 'theme' && msg.name) setTheme(msg.name); });
+    await setTheme(cfg.theme);
+    ctx.ready && ctx.ready();
+    autoUpdate();
+    requestAnimationFrame(() => root.classList.add('bk-in'));
+  }
+
+  window.BK = {
+    W, H, ROOT, VQ, cfg, flags, $, h, esc, pad,
+    boot, on, send, registerTheme, setTheme, copy,
+    logoMark, wordmark, icon, handlesHTML, mountAvatar, avatarPlaceholder, countdown,
+    get theme() { return current; },
+  };
+})();

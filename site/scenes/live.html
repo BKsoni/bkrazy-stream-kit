@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Live Overlay</title>
+<link rel="stylesheet" href="../core/kit.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+</head>
+<body>
+<!--
+  TRANSPARENT OVERLAY. In OBS put this Browser Source ABOVE your camera and game capture.
+  Add ?guides=1 to see where to place the cam and game (with exact OBS transform numbers).
+  Add ?preview=1 to see it with stand-in cam/game imagery in a normal browser.
+-->
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div id="fg" class="layer">
+    <!-- preview stand-ins (only with ?preview=1) -->
+    <div class="lv-placeholder" id="phCam"><img src="../assets/preview/cam.jpg" alt=""></div>
+    <div class="lv-placeholder" id="phGame"><img src="../assets/preview/game.jpg" alt=""></div>
+
+    <div class="lv-seam-shadow" id="seamShadow" data-w="seam"></div>
+
+    <div class="lv-region" id="cam">
+      <div class="lv-brackets" data-w="brackets"><i></i><i></i><i></i><i></i></div>
+      <div class="lv-identity" data-w="identity"><span id="mark"></span><b id="chan"></b><small id="tag"></small></div>
+      <div class="lv-live bk-chip" data-w="live"><i class="bk-dot"></i>Live<span class="lv-uptime" id="uptime">00:00:00</span></div>
+    </div>
+
+    <div class="lv-seam" id="seam" data-w="seam"></div>
+
+    <div class="lv-region" id="game">
+      <div class="lv-challenge" id="challenge" data-w="challenge">
+        <span class="lv-challenge-tag" id="chTitle"></span>
+        <div class="lv-challenge-body" id="chText"></div>
+      </div>
+      <div class="lv-alerts" id="alerts"></div>
+    </div>
+
+    <div class="lv-band" id="band" data-w="band">
+      <div class="lv-band-row"><div class="lv-rot" id="rot"></div></div>
+      <div class="lv-goal" data-w="goal"><span class="lv-goal-label" id="goalLabel"></span><span class="lv-goal-track"><i id="goalBar"></i></span><span class="lv-goal-num" id="goalNum"></span></div>
+    </div>
+    <div id="guides"></div>
+  </div>
+</div>
+<script>
+  const { $, h, esc, cfg, flags } = BK;
+  const S = cfg.animSpeed || 1;
+  const widgets = Object.assign({}, cfg.widgets);
+  let layout;
+
+  /* ---------- layout ---------- */
+  function place(el, r) { Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); }
+  function applyLayout(name) {
+    layout = cfg.layouts[name] || cfg.layouts.split || Object.values(cfg.layouts)[0];
+    const { cam, game } = layout;
+    place($('#cam'), cam); place($('#game'), game);
+    place($('#phCam'), cam); place($('#phGame'), game);
+    $('#seam').style.top = (cam.y + cam.h) + 'px';
+    $('#seamShadow').style.top = (cam.y + cam.h) + 'px';
+    // band = whatever is left below the game (hidden if < 90px)
+    const top = game.y + game.h, hgt = 1920 - top;
+    Object.assign($('#band').style, { top: top + 'px', height: hgt + 'px' });
+    $('#band').dataset.room = hgt >= 90 ? '1' : '0';
+    $('#challenge').style.top = '36px';
+    $('#alerts').style.top = '36px';
+    applyWidgets(); drawGuides();
+  }
+
+  function applyWidgets() {
+    document.querySelectorAll('[data-w]').forEach(el => {
+      let on = widgets[el.dataset.w] !== false;
+      if (el.id === 'band' && el.dataset.room === '0') on = false;
+      el.classList.toggle('w-off', !on);
+    });
+  }
+
+  function drawGuides() {
+    const g = $('#guides'); g.innerHTML = '';
+    if (!flags.guides) return;
+    const box = (r, label, color, hint) => {
+      const d = h('div', { class: 'lv-guide', style: { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', '--g': color } });
+      d.innerHTML = `<div><b>${label}</b><br>Position ${r.x}, ${r.y}<br>Bounding box ${r.w} × ${r.h}<br>${hint}</div>`;
+      g.appendChild(d);
+    };
+    box(layout.cam, 'FACECAM', '#00e5ff', 'Bounding type: Scale to outer bounds<br>Crop to bounding box: ON');
+    box(layout.game, 'GAMEPLAY', '#ffd23f', 'Bounding type: Scale to outer bounds<br>Crop to bounding box: ON');
+    const top = layout.game.y + layout.game.h;
+    if (1920 - top > 0) box({ x: 0, y: top, w: 1080, h: 1920 - top }, 'BAND · overlay only', '#ff4fa3', 'Leave empty — overlay draws here');
+  }
+
+  /* ---------- band rotator ---------- */
+  function buildRotator() {
+    const rot = $('#rot'); rot.innerHTML = '';
+    const items = [
+      ...(cfg.handles || []).map(s => `${BK.icon(s.icon)}<span>${esc(s.text)}</span>`),
+      `${BK.icon('heart')}<span>Enjoying the stream? Drop a like</span>`,
+    ].map(html => { const d = h('div', {}, html); rot.appendChild(d); return d; });
+    let i = 0; items[0].className = 'on';
+    clearInterval(buildRotator.id);
+    buildRotator.id = setInterval(() => { items[i].className = 'off'; i = (i + 1) % items.length; items[i].className = ''; requestAnimationFrame(() => requestAnimationFrame(() => items[i].className = 'on')); }, 5000 / S);
+  }
+
+  function setGoal(g) {
+    Object.assign(cfg.goal, g || {});
+    $('#goalLabel').textContent = cfg.goal.label;
+    $('#goalNum').textContent = `${cfg.goal.current} / ${cfg.goal.target}`;
+    $('#goalBar').style.width = Math.min(100, cfg.goal.current / cfg.goal.target * 100) + '%';
+  }
+  function setChallenge(c) {
+    Object.assign(cfg.challenge, c || {});
+    $('#chTitle').textContent = cfg.challenge.title;
+    $('#chText').textContent = cfg.challenge.text;
+  }
+
+  /* ---------- alerts (queued) ---------- */
+  const KINDS = {
+    follow:    { icon: 'heart', label: 'New follower', main: u => `<em>${u}</em> just followed` },
+    sub:       { icon: 'star',  label: 'New member',   main: u => `<em>${u}</em> joined the crew` },
+    superchat: { icon: 'bolt',  label: 'Super Chat',   main: (u, a) => `<em>${u}</em> sent ${a || ''}` },
+    raid:      { icon: 'users', label: 'Raid',         main: (u, a) => `<em>${u}</em> is raiding with ${a || 'the squad'}` },
+    challenge: { icon: 'target',label: "Chat's challenge", main: (u) => u },
+  };
+  const queue = []; let busy = false;
+  function alert(a) { queue.push(a); if (!busy) next(); }
+  function next() {
+    const a = queue.shift(); if (!a) { busy = false; return; }
+    busy = true;
+    const k = KINDS[a.kind] || KINDS.follow;
+    const dur = (a.duration || 6000) / S;
+    const el = h('div', { class: 'lv-alert' },
+      `<span class="lv-alert-ico">${BK.icon(k.icon)}</span>
+       <div><div class="lv-alert-kind">${esc(a.label || k.label)}</div>
+       <div class="lv-alert-main">${k.main(esc(a.user || 'Someone'), esc(a.amount || ''))}</div>
+       ${a.text ? `<div class="lv-alert-msg">${esc(a.text)}</div>` : ''}</div>
+       <i class="lv-alert-timer"></i>`);
+    $('#alerts').appendChild(el);
+    const timer = el.querySelector('.lv-alert-timer');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.classList.add('in');
+      timer.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: dur, easing: 'linear', fill: 'forwards' });
+    }));
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); next(); }, 600); }, dur);
+  }
+
+  /* ---------- control bus ---------- */
+  BK.on(msg => {
+    if (msg.type === 'alert') alert(msg);
+    if (msg.type === 'widget') { widgets[msg.name] = !!msg.on; applyWidgets(); }
+    if (msg.type === 'layout') applyLayout(msg.name);
+    if (msg.type === 'goal') setGoal(msg);
+    if (msg.type === 'challenge') { setChallenge(msg); if (msg.on != null) { widgets.challenge = !!msg.on; applyWidgets(); } }
+  });
+  window.BKLive = { alert, applyLayout, setGoal, setChallenge, widgets }; // for StreamerBot / scripts
+
+  BK.boot({
+    scene: 'live',
+    background: false,
+    ready() {
+      $('#mark').innerHTML = cfg.brandAvatar ? `<img class="lv-id-av" src="${BK.ROOT + cfg.brandAvatar + BK.VQ}" alt="">` : BK.logoMark(44);
+      $('#chan').textContent = cfg.channel;
+      applyLayout(cfg.layout);
+      buildRotator(); setGoal(); setChallenge();
+      const t0 = Date.now();
+      const up = () => { const s = (Date.now() - t0) / 1000; $('#uptime').textContent = `${BK.pad(s / 3600)}:${BK.pad(s % 3600 / 60)}:${BK.pad(s % 60)}`; };
+      up(); setInterval(up, 1000);
+      if (new URLSearchParams(location.search).has('demo')) {
+        setTimeout(() => alert({ kind: 'follow', user: 'NeonDrifter' }), 1200);
+        setTimeout(() => alert({ kind: 'superchat', user: 'ViceKing', amount: '₹500', text: 'Take the bike over the bridge!' }), 2000);
+      }
+    },
+    onTheme() { $('#tag').textContent = BK.copy('live', 'tag') || cfg.tagline; },
+  });
+</script>
+</body>
+</html>

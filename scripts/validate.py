@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Fast safety checks run on every push / PR. Exit 1 on any problem so a broken kit never reaches OBS."""
+import re, sys, json, subprocess, pathlib, shutil
+
+root = pathlib.Path(__file__).resolve().parent.parent
+site = root / 'site'
+errors, warns = [], []
+
+# 1. config.js must parse and define BK_CONFIG
+node = shutil.which('node')
+if node:
+    js = "global.window={};require('vm').runInNewContext(require('fs').readFileSync(process.argv[1],'utf8'),global.window=Object.assign(global,{window:global}));" \
+         "if(!window.BK_CONFIG)process.exit(3);console.log(JSON.stringify(window.BK_CONFIG))"
+    r = subprocess.run([node, '-e', js, str(site / 'config.js')], capture_output=True, text=True)
+    if r.returncode:
+        errors.append(f'config.js does not run cleanly: {r.stderr.strip()[:300] or "BK_CONFIG missing"}')
+    else:
+        cfg = json.loads(r.stdout)
+        if not (site / 'themes' / cfg.get('theme', '') / 'theme.js').exists():
+            errors.append(f"config.js theme '{cfg.get('theme')}' has no themes/<name>/theme.js")
+        for k in ('avatar', 'brandAvatar'):
+            if cfg.get(k) and not (site / cfg[k]).exists():
+                errors.append(f'config.js {k} points at missing file {cfg[k]}')
+        if len(cfg.get('handles', [])) == 0: warns.append('no social handles configured')
+else:
+    warns.append('node not found: skipped config.js execution check')
+
+# 2. each theme is complete and every asset it names exists
+for t in sorted((site / 'themes').iterdir()):
+    if not t.is_dir() or t.name.startswith('_'): continue
+    for f in ('theme.js', 'theme.css'):
+        if not (t / f).exists(): errors.append(f'themes/{t.name}/{f} missing')
+    txt = (t / 'theme.js').read_text(encoding='utf-8') if (t / 'theme.js').exists() else ''
+    txt = re.sub(r'/\*.*?\*/', '', txt, flags=re.S)           # ignore comments / examples
+    txt = re.sub(r'(?m)^\s*//.*$', '', txt)
+    for a in set(re.findall(r"['\"](assets/[^'\"]+\.(?:png|jpe?g|webp|mp4|webm|gif|svg))['\"]", txt)):
+        if not (site / a).exists(): errors.append(f'themes/{t.name}: missing asset {a}')
+
+# 3. every page references files that exist
+for page in site.rglob('*.html'):
+    for m in re.findall(r'''(?:src|href)="((?:\.\./)?[\w./-]+\.(?:js|css|png|jpg|mp4))"''', page.read_text(encoding='utf-8')):
+        if not (page.parent / m).resolve().exists(): errors.append(f'{page.relative_to(site)} references missing {m}')
+
+# 4. size guard (GitHub Pages site limit is 1 GB; OBS loads faster when small)
+for f in site.rglob('*'):
+    if f.is_file() and f.stat().st_size > 15e6: errors.append(f'{f.relative_to(site)} is {f.stat().st_size/1e6:.0f} MB (limit 15 MB): compress it')
+total = sum(f.stat().st_size for f in site.rglob('*') if f.is_file()) / 1e6
+if total > 150: errors.append(f'site is {total:.0f} MB (limit 150 MB)')
+
+for w in warns: print('warn:', w)
+for e in errors: print('ERROR:', e)
+print(f'validate: {len(errors)} error(s), {len(warns)} warning(s), site {total:.1f} MB')
+sys.exit(1 if errors else 0)

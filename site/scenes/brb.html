@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Be Right Back</title>
+<link rel="stylesheet" href="../core/kit.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+<style>
+  /* BRB: avatar shifts right, smaller — same world, different shot */
+  [data-scene="brb"] .sc-avatar { width: 920px; height: 1040px; margin-left: -300px; }
+  .brb-line { margin-top: 44px; height: 46px; position: relative; overflow: hidden; }
+  .brb-line > div { position: absolute; inset: 0; font: 500 34px/46px var(--font-ui); color: var(--ink); opacity: 0; transform: translateY(100%); transition: all .7s var(--ease); }
+  .brb-line > div.on { opacity: 1; transform: none; }
+  .brb-line > div.off { opacity: 0; transform: translateY(-100%); }
+  .brb-load { margin-top: 34px; display: flex; gap: 10px; }
+  .brb-load i { width: 64px; height: 8px; border-radius: 8px; background: rgba(255,255,255,.16); overflow: hidden; position: relative; }
+  .brb-load i::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; animation: brbFill calc(3s * var(--speed)) var(--ease) infinite; }
+  .brb-load i:nth-child(2)::after { animation-delay: .25s; } .brb-load i:nth-child(3)::after { animation-delay: .5s; }
+  .brb-load i:nth-child(4)::after { animation-delay: .75s; } .brb-load i:nth-child(5)::after { animation-delay: 1s; }
+  @keyframes brbFill { 0% { transform: scaleX(0); } 40%, 60% { transform: scaleX(1); transform-origin: 0 50%; } 61% { transform-origin: 100% 50%; } 100% { transform: scaleX(0); transform-origin: 100% 50%; } }
+  .brb-away { font: 500 26px/1 var(--font-mono); color: var(--ink-dim); margin-left: 6px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div class="sc-shade"></div>
+  <div class="sc-avatar" id="avatar"></div>
+  <div id="fg" class="layer">
+    <div class="sc-top"><span id="wm"></span><span class="bk-chip"><i class="bk-dot"></i>Away <span class="brb-away" id="away">00:00</span></span></div>
+    <div class="sc-hero">
+      <div class="sc-kicker" id="kicker"></div>
+      <h1 class="sc-title" id="title"></h1>
+      <div class="sc-extra">
+        <div class="brb-load"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="brb-line" id="rot"></div>
+      </div>
+    </div>
+    <div class="sc-bottom" id="handles"></div>
+  </div>
+</div>
+<script>
+  const { $, copy, cfg } = BK;
+  const lines = t => String(t).split('\n').map(l => `<span class="ln"><span>${BK.esc(l)}</span></span>`).join('');
+  BK.boot({
+    scene: 'brb',
+    ready() {
+      $('#wm').innerHTML = BK.wordmark();
+      $('#handles').innerHTML = BK.handlesHTML();
+      BK.mountAvatar($('#avatar'));
+      // rotating lines
+      const rot = $('#rot');
+      const items = (cfg.brbLines || []).map(t => { const d = BK.h('div'); d.textContent = t; rot.appendChild(d); return d; });
+      let i = 0; if (items[0]) items[0].className = 'on';
+      if (items.length > 1) setInterval(() => { items[i].className = 'off'; i = (i + 1) % items.length; items[i].className = ''; requestAnimationFrame(() => items[i].className = 'on'); }, 6000 * (1 / (cfg.animSpeed || 1)));
+      // away timer
+      const t0 = Date.now();
+      setInterval(() => { const s = (Date.now() - t0) / 1000; $('#away').textContent = `${BK.pad(s / 60)}:${BK.pad(s % 60)}`; }, 1000);
+    },
+    onTheme() {
+      $('#kicker').textContent = copy('brb', 'kicker');
+      $('#title').innerHTML = lines(copy('brb', 'title'));
+    },
+  });
+</script>
+</body>
+</html>
