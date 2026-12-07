@@ -48,6 +48,8 @@ Because they all share one origin, the control dock can drive every scene live.
 4. Put MP3 files in `site/music/<folder>/` and list them in `site/music/playlist.json` (see `site/music/README.md`). After a deploy the engine picks up the new list within a minute without interrupting the current track.
 5. Tip: in OBS, add a **Compressor** filter to `BK Music` with the mic as the sidechain source so music ducks while you talk.
 
+**Discover (automatic picks):** in the control panel's Music → *Discover music*, paste a free Jamendo client ID (devportal.jamendo.com) once, choose **Trending this week / month, New releases or Most played**, pick a category (Electronic, EDM, House, Lo-fi, Hip-hop, Indian, Gaming…) and tap **Show choices**, or hit **🎲 Surprise me** for a fresh random mix. Tap a track to play the list from there; **＋** saves a favourite to *My links*. "Commercial-safe only" hides non-commercial Creative Commons tracks. The credits button adds each track's licence and link. Jamendo is independent music, not chart hits, and attribution is required, so use Copy credits in your stream description.
+
 **Licensing:** only play music you have rights to. YouTube scans live streams for third-party music and can mute or interrupt a stream, and a stream removed for copyright gives a strike. NCS tracks are fine on YouTube and Twitch if you credit them: the control panel's **Copy credits** button builds the description text for you.
 
 ## Daily use

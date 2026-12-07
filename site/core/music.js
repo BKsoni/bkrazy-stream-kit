@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const BK = window.BK;
-  const PREF_KEY = 'bk-music-prefs', CUSTOM_KEY = 'bk-music-custom';
+  const PREF_KEY = 'bk-music-prefs', CUSTOM_KEY = 'bk-music-custom', DISC_KEY = 'bk-music-discover';
   const FADE = 1400;                          // ms crossfade
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -17,6 +17,7 @@
   let lib = { credit: '', playlists: {}, scenes: {} };     // from playlist.json
   let libSig = '';
   let custom = rd(CUSTOM_KEY, []);
+  let discover = rd(DISC_KEY, { name: 'Discover', tracks: [] });   // the last list picked in the control panel's Discover
   let prefs = Object.assign({ playlist: null, volume: 0.5, muted: false, shuffle: false, auto: true, playing: true, scenes: {} }, rd(PREF_KEY, {}));
   let scene = null, idx = -1, order = [], cur = null, blocked = false, errRun = 0, history = [];
   const save = () => wr(PREF_KEY, prefs);
@@ -26,6 +27,7 @@
     const out = {};
     Object.entries(lib.playlists || {}).forEach(([k, p]) => out[k] = { name: p.name || k, tracks: (p.tracks || []).map(t => Object.assign({}, t)) });
     out.custom = { name: 'My links', tracks: custom.map(t => Object.assign({}, t)) };
+    if (discover.tracks.length) out.discover = { name: discover.name || 'Discover', tracks: discover.tracks.map(t => Object.assign({}, t)) };
     return out;
   }
   const P = () => lists()[prefs.playlist] || { name: '', tracks: [] };
@@ -58,7 +60,7 @@
     el.onerror = () => { if (cur !== el) return; if (++errRun >= Math.max(2, P().tracks.length)) { console.warn('[music] no playable tracks'); prefs.playing = false; broadcast(); return; } setTimeout(next, 400); };
     el.onplaying = () => { errRun = 0; blocked = false; broadcast(); };
     cur = el; idx = i;
-    const key = tr.title + ' – ' + (tr.artist || '');
+    const key = tr.title + ' – ' + (tr.artist || '') + (tr.credit ? ' · ' + tr.credit : '');
     if (!history.includes(key)) history.push(key);
     const p = el.play();
     if (p && p.catch) p.catch(() => { blocked = true; broadcast(); });
@@ -114,6 +116,10 @@
       case 'scene': if (!prefs.auto) break; scene = m.scene; { const ps = presetFor(m.scene); if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; } save(); if (ps.playlist && ps.playlist !== prefs.playlist && lists()[ps.playlist] && lists()[ps.playlist].tracks.length) setPlaylist(ps.playlist, true); else applyVolume(); } break;
       case 'setPreset': prefs.scenes[m.scene] = Object.assign({}, prefs.scenes[m.scene], { playlist: m.playlist, volume: m.volume }); save(); break;
       case 'applyPreset': { const ps = presetFor(m.scene); scene = m.scene; if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; save(); } if (ps.playlist) { prefs.playing = true; setPlaylist(ps.playlist); } else applyVolume(); } break;
+      case 'playList': {   // from Discover: replace the Discover list and start at the chosen track
+        discover = { name: m.name || 'Discover', tracks: (m.tracks || []).filter(t => t && t.src).slice(0, 100) }; wr(DISC_KEY, discover);
+        prefs.playlist = 'discover'; prefs.playing = true; save(); makeOrder(+m.start || 0); playIndex(+m.start || 0); break;
+      }
       case 'addCustom': if (m.track && m.track.src) { custom.push({ title: m.track.title || 'Custom track', artist: m.track.artist || '', src: m.track.src, credit: m.track.credit || '' }); wr(CUSTOM_KEY, custom); } break;
       case 'removeCustom': { const was = prefs.playlist === 'custom'; custom.splice(+m.index, 1); wr(CUSTOM_KEY, custom); if (was) { order = []; } } break;
     }
