@@ -50,6 +50,8 @@ Because they all share one origin, the control dock can drive every scene live.
 
 **Discover (automatic picks):** in the control panel's Music → *Discover music*, paste a free Jamendo client ID (devportal.jamendo.com) once, choose **Trending this week / month, New releases or Most played**, pick a category (Electronic, EDM, House, Lo-fi, Hip-hop, Indian, Gaming…) and tap **Show choices**, or hit **🎲 Surprise me** for a fresh random mix. Tap a track to play the list from there; **＋** saves a favourite to *My links*. "Commercial-safe only" hides non-commercial Creative Commons tracks. The credits button adds each track's licence and link. Jamendo is independent music, not chart hits, and attribution is required, so use Copy credits in your stream description.
 
+**Control panel tabs:** 🎵 Music (player, playlists, presets, add by link, credits) · 🔎 Discover (browse and pick) · 🎛 Live (widgets, alerts, goal, challenge, countdown) · 🎨 Look (theme, layout). A mini player stays pinned at the top of every tab. In Discover, **Auto-surprise at Starting scene** loads a fresh trending mix (from the categories you tick) each time the Starting scene appears in OBS, at most once every 10 minutes.
+
 **Licensing:** only play music you have rights to. YouTube scans live streams for third-party music and can mute or interrupt a stream, and a stream removed for copyright gives a strike. NCS tracks are fine on YouTube and Twitch if you credit them: the control panel's **Copy credits** button builds the description text for you.
 
 ## Daily use

@@ -18,7 +18,7 @@
   let libSig = '';
   let custom = rd(CUSTOM_KEY, []);
   let discover = rd(DISC_KEY, { name: 'Discover', tracks: [] });   // the last list picked in the control panel's Discover
-  let prefs = Object.assign({ playlist: null, volume: 0.5, muted: false, shuffle: false, auto: true, playing: true, scenes: {} }, rd(PREF_KEY, {}));
+  let prefs = Object.assign({ playlist: null, volume: 0.5, muted: false, shuffle: false, auto: true, playing: true, scenes: {}, surprise: { enabled: false, cats: [], lastAt: 0 } }, rd(PREF_KEY, {}));
   let scene = null, idx = -1, order = [], cur = null, blocked = false, errRun = 0, history = [];
   const save = () => wr(PREF_KEY, prefs);
 
@@ -113,7 +113,10 @@
       case 'auto': prefs.auto = m.value == null ? !prefs.auto : !!m.value; save(); break;
       case 'playlist': prefs.playing = true; setPlaylist(m.name); return;
       case 'track': { if (m.playlist && m.playlist !== prefs.playlist) { prefs.playlist = m.playlist; order = []; } makeOrder(+m.index); playIndex(+m.index); prefs.playing = true; save(); return; }
-      case 'scene': if (!prefs.auto) break; scene = m.scene; { const ps = presetFor(m.scene); if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; } save(); if (ps.playlist && ps.playlist !== prefs.playlist && lists()[ps.playlist] && lists()[ps.playlist].tracks.length) setPlaylist(ps.playlist, true); else applyVolume(); } break;
+      case 'surprise': surpriseNow(m.cats); return;
+      case 'setSurprise': prefs.surprise = Object.assign({}, prefs.surprise, { enabled: !!m.enabled, cats: m.cats || [] }); save(); break;
+      case 'scene': if (!prefs.auto) break; scene = m.scene;
+        if (m.scene === 'starting' && prefs.surprise.enabled && Date.now() - (prefs.surprise.lastAt || 0) > 10 * 60 * 1000 && window.BKDiscover && BKDiscover.key()) { const ps0 = presetFor('starting'); if (ps0.volume != null) { prefs.volume = ps0.volume; prefs.muted = false; save(); } prefs.surprise.lastAt = Date.now(); save(); surpriseNow(); break; } { const ps = presetFor(m.scene); if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; } save(); if (ps.playlist && ps.playlist !== prefs.playlist && lists()[ps.playlist] && lists()[ps.playlist].tracks.length) setPlaylist(ps.playlist, true); else applyVolume(); } break;
       case 'setPreset': prefs.scenes[m.scene] = Object.assign({}, prefs.scenes[m.scene], { playlist: m.playlist, volume: m.volume }); save(); break;
       case 'applyPreset': { const ps = presetFor(m.scene); scene = m.scene; if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; save(); } if (ps.playlist) { prefs.playing = true; setPlaylist(ps.playlist); } else applyVolume(); } break;
       case 'playList': {   // from Discover: replace the Discover list and start at the chosen track
@@ -126,6 +129,20 @@
     broadcast();
   }
 
+  /* ----- surprise: fetch a fresh trending/category mix from Jamendo and start it ----- */
+  async function surpriseNow(pool) {
+    if (!window.BKDiscover) return;
+    try {
+      const pick = BKDiscover.surprisePick(pool && pool.length ? pool : prefs.surprise.cats);
+      const tracks = await BKDiscover.fetchTracks(Object.assign({ safe: true }, pick));
+      if (!tracks.length) throw new Error('no tracks');
+      for (let i = tracks.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tracks[i], tracks[j]] = [tracks[j], tracks[i]]; }
+      discover = { name: BKDiscover.label(pick.cat, pick.sort), tracks }; wr(DISC_KEY, discover);
+      prefs.playlist = 'discover'; prefs.playing = true; save(); order = []; makeOrder(0); playIndex(0);
+    } catch (e) { console.warn('[music] surprise failed:', e.message); lastErr = e.message; broadcast(); }
+  }
+  let lastErr = '';
+
   /* ----- state out ----- */
   function snapshot() {
     const L = lists(), tr = (P().tracks || [])[idx] || null;
@@ -136,7 +153,7 @@
       volume: prefs.volume, muted: prefs.muted, shuffle: prefs.shuffle, auto: prefs.auto, scene,
       scenes: Object.fromEntries(['starting', 'live', 'brb', 'ending'].map(s => [s, presetFor(s)])),
       position: cur ? cur.currentTime : 0, duration: cur && isFinite(cur.duration) ? cur.duration : 0,
-      history, libCredit: lib.credit || '',
+      history, libCredit: lib.credit || '', surprise: prefs.surprise, hasKey: !!(window.BKDiscover && BKDiscover.key()), err: lastErr,
     };
   }
   let last = '';
