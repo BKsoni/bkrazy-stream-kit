@@ -34,10 +34,21 @@ Your site lives at one address: `https://<your-github-username>.github.io/bkrazy
 | Live | `…/?scene=live` | topmost source; keep Refresh-when-active **off** |
 | BRB | `…/?scene=brb` | |
 | Ending | `…/?scene=ending` | |
+| Music | `…/?scene=music` | 1 × 1, audio only, added to every scene (see Music below) |
 | Control dock | `…/control.html` | OBS → Docks → Custom Browser Docks |
 
 Open the site root in a browser for copy buttons for all five. Add options to any URL with `&`, e.g. `?scene=live&layout=classic`.
 Because they all share one origin, the control dock can drive every scene live.
+
+## Music (one source, controlled from the dock)
+
+1. In OBS create **one** Browser Source named `BK Music`: URL `…/?scene=music`, width **1**, height **1**, tick **Control audio via OBS**, untick *Shutdown source when not visible*.
+2. In every scene choose **Add Existing → BK Music** (it is the same source, so the music keeps playing across scene changes).
+3. Open the control dock → **Music**: play/pause/skip, volume, playlists, per-scene presets ("Auto per scene" applies each scene's playlist and volume when it appears), and **Add a track by link** for instant additions without a deploy.
+4. Put MP3 files in `site/music/<folder>/` and list them in `site/music/playlist.json` (see `site/music/README.md`). After a deploy the engine picks up the new list within a minute without interrupting the current track.
+5. Tip: in OBS, add a **Compressor** filter to `BK Music` with the mic as the sidechain source so music ducks while you talk.
+
+**Licensing:** only play music you have rights to. YouTube scans live streams for third-party music and can mute or interrupt a stream, and a stream removed for copyright gives a strike. NCS tracks are fine on YouTube and Twitch if you credit them: the control panel's **Copy credits** button builds the description text for you.
 
 ## Daily use
 

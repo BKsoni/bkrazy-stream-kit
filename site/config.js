@@ -69,6 +69,7 @@ window.BK_CONFIG = {
     seam:      true,   // accent line between cam and game
     band:      true,   // bottom strip with rotating handles (when space exists)
     goal:      false,  // follower/sub goal bar
+    nowplaying: true,  // ♪ track chip (also gives viewers the music credit)
     challenge: false,  // persistent "Chat's Challenge" card
   },
 

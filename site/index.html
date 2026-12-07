@@ -35,7 +35,7 @@
      (any other params pass through, e.g. ?scene=live&layout=classic). No scene → this hub page. */
   (function () {
     const q = new URLSearchParams(location.search), sc = q.get('scene');
-    if (!['starting', 'live', 'brb', 'ending'].includes(sc)) return;
+    if (!['starting', 'live', 'brb', 'ending', 'music'].includes(sc)) return;
     q.delete('scene');
     const rest = q.toString();
     location.replace(`scenes/${sc}.html${rest ? '?' + rest : ''}${location.hash}`);
@@ -88,7 +88,7 @@
   (function () {
     const base = location.href.split('?')[0].split('#')[0].replace(/index\.html$/, '');
     const bar = document.getElementById('urls');
-    [['Starting', base + '?scene=starting'], ['Live overlay', base + '?scene=live'], ['BRB', base + '?scene=brb'], ['Ending', base + '?scene=ending'], ['Control dock', base + 'control.html']].forEach(([n, u]) => {
+    [['Starting', base + '?scene=starting'], ['Live overlay', base + '?scene=live'], ['BRB', base + '?scene=brb'], ['Ending', base + '?scene=ending'], ['Music (audio)', base + '?scene=music'], ['Control dock', base + 'control.html']].forEach(([n, u]) => {
       const b = document.createElement('button'); b.className = 'pill'; b.textContent = 'Copy ' + n; b.title = u;
       b.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).catch(() => prompt('Copy this URL', u)); b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy ' + n, 1200); };
       bar.appendChild(b);

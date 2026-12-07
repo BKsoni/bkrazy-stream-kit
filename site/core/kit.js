@@ -307,6 +307,32 @@
     check(); setInterval(check, every);
   }
 
+
+  /* ---------- music: now-playing chip + scene hint ----------
+     The music engine (scenes/music.html) broadcasts 'music-state'. Every scene shows a small ♪ chip with the
+     track so credit is on screen, and tells the engine when it becomes visible in OBS so scene presets can apply. */
+  function nowPlaying() {
+    const host = $('#fg') || $('#stage'); if (!host || $('.bk-np')) return;
+    const el = h('div', { class: 'bk-np', 'data-hidden': '1' }, '<span class="bk-np-bars"><i></i><i></i><i></i></span><span class="bk-np-text"></span>');
+    host.appendChild(el);
+    let wOn = cfg.widgets.nowplaying !== false, st = null;
+    const paint = () => {
+      const show = wOn && st && st.playing && st.title && !st.muted && st.volume > 0.001;
+      el.dataset.hidden = show ? '' : '1';
+      if (st) el.querySelector('.bk-np-text').innerHTML = `<b>${esc(st.title)}</b>${st.artist ? ' · ' + esc(st.artist) : ''}`;
+    };
+    on(m => {
+      if (m.type === 'music-state') { st = m.state; paint(); }
+      if (m.type === 'widget' && m.name === 'nowplaying') { wOn = !!m.on; paint(); }
+    });
+  }
+  function musicHint(scene) {
+    // Only inside OBS: tell the engine this scene just became visible (apply its volume / playlist preset).
+    if (!window.obsstudio || scene === 'music') return;
+    const ping = () => send({ type: 'music', action: 'scene', scene, _id: Date.now() + '-' + Math.random().toString(36).slice(2) });
+    window.obsstudio.onVisibilityChange = v => { if (v) ping(); };
+  }
+
   /* ---------- boot ---------- */
   async function boot(ctx) {
     sceneCtx = ctx;
@@ -320,6 +346,7 @@
     on(msg => { if (msg.type === 'theme' && msg.name) setTheme(msg.name); });
     await setTheme(cfg.theme);
     ctx.ready && ctx.ready();
+    nowPlaying(); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
     autoUpdate();
     requestAnimationFrame(() => root.classList.add('bk-in'));
   }

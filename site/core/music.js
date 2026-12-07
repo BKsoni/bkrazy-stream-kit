@@ -1,0 +1,163 @@
+/* ==========================================================================
+   BKRazy Stream Kit — music engine
+   Runs inside ONE hidden Browser Source (?scene=music). It plays the playlists, survives scene switches,
+   and is driven entirely by control.html through the same message bus as the overlays.
+   Messages in:  { type:'music', action:'play|pause|toggle|next|prev|volume|mute|shuffle|auto|playlist|track|scene|
+                                          setPreset|addCustom|removeCustom|hello' , ... }
+   Messages out: { type:'music-state', state:{...} }   (also read by the now-playing chips in every scene)
+   ========================================================================== */
+(function () {
+  'use strict';
+  const BK = window.BK;
+  const PREF_KEY = 'bk-music-prefs', CUSTOM_KEY = 'bk-music-custom';
+  const FADE = 1400;                          // ms crossfade
+  const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
+  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+
+  let lib = { credit: '', playlists: {}, scenes: {} };     // from playlist.json
+  let libSig = '';
+  let custom = rd(CUSTOM_KEY, []);
+  let prefs = Object.assign({ playlist: null, volume: 0.5, muted: false, shuffle: false, auto: true, playing: true, scenes: {} }, rd(PREF_KEY, {}));
+  let scene = null, idx = -1, order = [], cur = null, blocked = false, errRun = 0, history = [];
+  const save = () => wr(PREF_KEY, prefs);
+
+  /* ----- playlists = playlist.json + "My links" ----- */
+  function lists() {
+    const out = {};
+    Object.entries(lib.playlists || {}).forEach(([k, p]) => out[k] = { name: p.name || k, tracks: (p.tracks || []).map(t => Object.assign({}, t)) });
+    out.custom = { name: 'My links', tracks: custom.map(t => Object.assign({}, t)) };
+    return out;
+  }
+  const P = () => lists()[prefs.playlist] || { name: '', tracks: [] };
+  const url = s => /^(https?:|data:|\/)/.test(s) ? s : BK.ROOT + s.replace(/^\.?\//, '') + BK.VQ;
+  const presetFor = sc => Object.assign({}, (lib.scenes || {})[sc], prefs.scenes[sc]);
+
+  /* ----- audio with fades ----- */
+  function ramp(el, to, ms, done) {
+    const from = el.volume, t0 = performance.now();
+    (function step(t) {
+      const k = Math.min(1, (t - t0) / ms);
+      try { el.volume = Math.max(0, Math.min(1, from + (to - from) * k)); } catch (_) {}
+      if (k < 1) requestAnimationFrame(step); else done && done();
+    })(t0);
+  }
+  const target = () => prefs.muted ? 0 : prefs.volume;
+
+  function makeOrder(startAt) {
+    const n = P().tracks.length; order = [...Array(n).keys()];
+    if (prefs.shuffle) { for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
+    if (startAt != null) { const p = order.indexOf(startAt); if (p > 0) { order.splice(p, 1); order.unshift(startAt); } }
+  }
+
+  function playIndex(i, instant) {
+    const tr = P().tracks[i];
+    if (!tr) return;
+    const old = cur, el = new Audio();
+    el.preload = 'auto'; el.src = url(tr.src); el.volume = instant || !old ? 0 : 0;
+    el.onended = () => next();
+    el.onerror = () => { if (cur !== el) return; if (++errRun >= Math.max(2, P().tracks.length)) { console.warn('[music] no playable tracks'); prefs.playing = false; broadcast(); return; } setTimeout(next, 400); };
+    el.onplaying = () => { errRun = 0; blocked = false; broadcast(); };
+    cur = el; idx = i;
+    const key = tr.title + ' – ' + (tr.artist || '');
+    if (!history.includes(key)) history.push(key);
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { blocked = true; broadcast(); });
+    ramp(el, target(), old ? FADE : 600);
+    if (old) ramp(old, 0, FADE, () => { old.pause(); old.src = ''; });
+    broadcast();
+  }
+
+  function next(dir = 1) {
+    const n = P().tracks.length; if (!n) return;
+    if (!order.length) makeOrder();
+    const pos = order.indexOf(idx);
+    playIndex(order[(pos + dir + order.length) % order.length]);
+    prefs.playing = true; save();
+  }
+
+  function start() {
+    const n = P().tracks.length;
+    if (!n) { broadcast(); return; }
+    if (!order.length) makeOrder();
+    playIndex(order[0]); prefs.playing = true; save();
+  }
+  function pause() { if (cur) ramp(cur, 0, 400, () => cur && cur.pause()); prefs.playing = false; save(); broadcast(); }
+  function resume() { if (!cur) return start(); cur.play().then(broadcast, () => { blocked = true; broadcast(); }); ramp(cur, target(), 500); prefs.playing = true; save(); broadcast(); }
+  function setPlaylist(name, quiet) {
+    if (!lists()[name]) return;
+    const changed = prefs.playlist !== name;
+    prefs.playlist = name; save();
+    if (changed || !cur) { order = []; idx = -1; if (prefs.playing || !quiet) start(); }
+    broadcast();
+  }
+  function applyVolume() { if (cur) ramp(cur, target(), 500); }
+
+  /* ----- control messages ----- */
+  const seenIds = [];
+  function onMsg(m) {
+    if (!m || m.type !== 'music') return;
+    // the bus delivers each message twice (BroadcastChannel + storage event): act once
+    if (m._id) { if (seenIds.includes(m._id)) return; seenIds.push(m._id); if (seenIds.length > 50) seenIds.shift(); }
+    switch (m.action) {
+      case 'hello': break;
+      case 'play': resume(); return;
+      case 'pause': pause(); return;
+      case 'toggle': (cur && !cur.paused) ? pause() : resume(); return;
+      case 'next': next(1); return;
+      case 'prev': next(-1); return;
+      case 'volume': prefs.volume = Math.max(0, Math.min(1, +m.value)); if (prefs.volume > 0) prefs.muted = false; save(); applyVolume(); break;
+      case 'mute': prefs.muted = m.value == null ? !prefs.muted : !!m.value; save(); applyVolume(); break;
+      case 'shuffle': prefs.shuffle = m.value == null ? !prefs.shuffle : !!m.value; save(); makeOrder(idx); break;
+      case 'auto': prefs.auto = m.value == null ? !prefs.auto : !!m.value; save(); break;
+      case 'playlist': prefs.playing = true; setPlaylist(m.name); return;
+      case 'track': { if (m.playlist && m.playlist !== prefs.playlist) { prefs.playlist = m.playlist; order = []; } makeOrder(+m.index); playIndex(+m.index); prefs.playing = true; save(); return; }
+      case 'scene': if (!prefs.auto) break; scene = m.scene; { const ps = presetFor(m.scene); if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; } save(); if (ps.playlist && ps.playlist !== prefs.playlist && lists()[ps.playlist] && lists()[ps.playlist].tracks.length) setPlaylist(ps.playlist, true); else applyVolume(); } break;
+      case 'setPreset': prefs.scenes[m.scene] = Object.assign({}, prefs.scenes[m.scene], { playlist: m.playlist, volume: m.volume }); save(); break;
+      case 'applyPreset': { const ps = presetFor(m.scene); scene = m.scene; if (ps.volume != null) { prefs.volume = ps.volume; prefs.muted = false; save(); } if (ps.playlist) { prefs.playing = true; setPlaylist(ps.playlist); } else applyVolume(); } break;
+      case 'addCustom': if (m.track && m.track.src) { custom.push({ title: m.track.title || 'Custom track', artist: m.track.artist || '', src: m.track.src, credit: m.track.credit || '' }); wr(CUSTOM_KEY, custom); } break;
+      case 'removeCustom': { const was = prefs.playlist === 'custom'; custom.splice(+m.index, 1); wr(CUSTOM_KEY, custom); if (was) { order = []; } } break;
+    }
+    broadcast();
+  }
+
+  /* ----- state out ----- */
+  function snapshot() {
+    const L = lists(), tr = (P().tracks || [])[idx] || null;
+    return {
+      engine: true, playing: !!(cur && !cur.paused && prefs.playing), blocked,
+      playlist: prefs.playlist, playlists: Object.fromEntries(Object.entries(L).map(([k, v]) => [k, { name: v.name, tracks: v.tracks.map(t => ({ title: t.title, artist: t.artist, credit: t.credit })) }])),
+      index: idx, title: tr ? tr.title : '', artist: tr ? tr.artist : '', credit: tr ? tr.credit : '',
+      volume: prefs.volume, muted: prefs.muted, shuffle: prefs.shuffle, auto: prefs.auto, scene,
+      scenes: Object.fromEntries(['starting', 'live', 'brb', 'ending'].map(s => [s, presetFor(s)])),
+      position: cur ? cur.currentTime : 0, duration: cur && isFinite(cur.duration) ? cur.duration : 0,
+      history, libCredit: lib.credit || '',
+    };
+  }
+  let last = '';
+  function broadcast() { const s = snapshot(); last = JSON.stringify(s); BK.send({ type: 'music-state', state: s }); paintDebug(s); }
+
+  /* ----- load playlist.json (and re-check it every minute so deploys update music without a restart) ----- */
+  async function loadLib(first) {
+    try {
+      const r = await fetch(`${BK.ROOT}music/playlist.json?_=${Date.now()}`, { cache: 'no-store' });
+      const txt = await r.text(); if (txt === libSig) return; libSig = txt; lib = JSON.parse(txt);
+    } catch (e) { console.warn('[music] playlist.json', e); if (!first) return; }
+    if (!lists()[prefs.playlist]) prefs.playlist = Object.keys(lib.playlists || {}).find(k => lib.playlists[k].tracks.length) || Object.keys(lib.playlists || {})[0] || 'custom';
+    // keep the current track playing; just refresh the queue
+    const nowSrc = cur && (P().tracks[idx] || {}).src; order = []; if (nowSrc) { const j = P().tracks.findIndex(t => t.src === nowSrc); idx = j; makeOrder(j >= 0 ? j : undefined); }
+    broadcast();
+  }
+
+  /* ----- tiny debug readout (?debug) ----- */
+  function paintDebug(s) {
+    const el = document.getElementById('dbg'); if (!el) return;
+    el.textContent = `${s.playing ? '▶' : '❚❚'} ${s.title || '—'} ${s.artist ? '· ' + s.artist : ''} | ${s.playlist} | vol ${Math.round(s.volume * 100)}%${s.blocked ? ' | BLOCKED: click page' : ''}`;
+  }
+
+  BK.on(onMsg);
+  loadLib(true).then(() => { if (prefs.playing) start(); else broadcast(); });
+  setInterval(() => loadLib(false), 60000);
+  setInterval(() => { if (cur) broadcast(); }, 1000);
+  addEventListener('click', () => { if (blocked && cur) resume(); });
+  window.BKMusic = { onMsg, snapshot };
+})();

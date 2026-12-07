@@ -36,6 +36,22 @@ for t in sorted((site / 'themes').iterdir()):
     for a in set(re.findall(r"['\"](assets/[^'\"]+\.(?:png|jpe?g|webp|mp4|webm|gif|svg))['\"]", txt)):
         if not (site / a).exists(): errors.append(f'themes/{t.name}: missing asset {a}')
 
+# 2b. music: playlist.json parses and every local track file exists
+pj = site / 'music' / 'playlist.json'
+if pj.exists():
+    try:
+        pl = json.loads(pj.read_text(encoding='utf-8'))
+        for name, p in pl.get('playlists', {}).items():
+            for t in p.get('tracks', []):
+                src = t.get('src', '')
+                if not t.get('title') or not src: errors.append(f'music: playlist {name} has a track without title/src')
+                elif not src.startswith(('http://', 'https://')) and not (site / src).exists(): errors.append(f'music: missing file {src} (playlist {name})')
+                elif not src.startswith('http') and (site / src).stat().st_size > 15e6: errors.append(f'music: {src} is over 15 MB')
+        for sc, pr in pl.get('scenes', {}).items():
+            if pr.get('playlist') not in pl.get('playlists', {}): errors.append(f'music: scene {sc} uses unknown playlist {pr.get("playlist")}')
+    except Exception as e:
+        errors.append(f'music/playlist.json is not valid JSON: {e}')
+
 # 3. every page references files that exist
 for page in site.rglob('*.html'):
     for m in re.findall(r'''(?:src|href)="((?:\.\./)?[\w./-]+\.(?:js|css|png|jpg|mp4))"''', page.read_text(encoding='utf-8')):

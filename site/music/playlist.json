@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "credit": "Music provided by NoCopyrightSounds: http://spoti.fi/NCS",
+  "playlists": {
+    "ncs":   { "name": "NCS Gaming",    "tracks": [] },
+    "hindi": { "name": "Hindi / Indian", "tracks": [] },
+    "lofi":  { "name": "Lo-fi Chill",   "tracks": [] }
+  },
+  "scenes": {
+    "starting": { "playlist": "ncs",  "volume": 0.6 },
+    "live":     { "playlist": "ncs",  "volume": 0.12 },
+    "brb":      { "playlist": "lofi", "volume": 0.5 },
+    "ending":   { "playlist": "ncs",  "volume": 0.5 }
+  }
+}
