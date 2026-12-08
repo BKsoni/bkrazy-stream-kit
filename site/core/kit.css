@@ -154,6 +154,7 @@ html.bk-preview body { background: #121216; }
 .lv-rot > div { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; font: 500 24px/1 var(--font-ui); opacity: 0; transform: translateY(100%); transition: all .6s var(--ease); }
 .lv-rot > div.on { opacity: 1; transform: none; }
 .lv-rot > div.off { opacity: 0; transform: translateY(-100%); }
+.lv-rot b { color: var(--accent); font-weight: 700; }
 .lv-rot .bk-ico { color: var(--accent); font-size: 26px; }
 
 .lv-goal { display: flex; align-items: center; gap: 16px; padding: 12px 22px; border-radius: 999px; width: fit-content; background: rgba(10,10,16,.72);

@@ -113,6 +113,12 @@
     <div id="gStat" style="margin-top:6px;font-size:12px;color:#9a9aa6"></div>
     <details><summary>Get a free API key (2 minutes)</summary><div style="font-size:12px;line-height:1.5;color:#9a9aa6">Google Cloud Console → new project → APIs &amp; Services → enable <b>YouTube Data API v3</b> → Credentials → Create API key. Restrict it to that API. The key is stored only in this OBS dock, never in GitHub. YouTube rounds counts above 1,000 (1,234 shows as 1,230).</div></details>
   </details>
+  <details><summary>Thank a subscriber</summary>
+    <div class="two"><input id="sName" placeholder="Subscriber name" maxlength="24"><button id="sAdd">Thank &amp; show</button></div>
+    <div id="sList" style="margin-top:6px;font-size:12px;color:#9a9aa6"></div>
+    <button id="sClear" style="margin-top:6px">Clear list</button>
+    <div style="margin-top:6px;font-size:12px;color:#9a9aa6;line-height:1.4">Shows an alert and adds “Thanks for subscribing, NAME” to the band for 6 hours. New subscribers are detected automatically and appear as “newest subscriber”; type their name here (from YouTube Studio or chat) to replace it.</div>
+  </details>
   <details><summary>Countdown</summary><div class="row"><button data-min="2">2 min</button><button data-min="5">5 min</button><button data-min="10">10 min</button><button data-min="15">15 min</button></div></details>
 </div>
 
@@ -158,6 +164,10 @@
   $('gStop').onclick = () => { gSave(false); gShow('goal', false); $('gStat').textContent = 'Stopped. Goal hidden.'; };
   $('gTest').onclick = () => { gSave(BKGoal.prefs().auto); $('gStat').textContent = 'Checking…'; BKGoal.fetchSubs($('gKey').value.trim(), $('gHandle').value.trim()).then(n => $('gStat').textContent = '✓ Connected: ' + n.toLocaleString() + ' subscribers', e => $('gStat').textContent = '✗ ' + e.message); };
   setInterval(() => { const p = BKGoal.prefs(), st = BKGoal.status(); if (!p.auto || !st.t) return; $('gStat').textContent = st.ok ? `● Live: ${st.subs.toLocaleString()} subs → goal ${st.target.toLocaleString()}` : '✗ ' + st.err; }, 3000);
+  const sRender = () => { const a = BKGoal.subs(); $('sList').textContent = a.length ? 'In band: ' + a.map(x => x.name || '(unknown)').join(', ') : 'Nobody in the band yet.'; };
+  $('sAdd').onclick = () => { const n = $('sName').value.trim(); if (!n) return; BKGoal.addSub(n); send({ type: 'subs' }); send({ type: 'alert', kind: 'subscribe', user: n }); $('sName').value = ''; sRender(); };
+  $('sClear').onclick = () => { BKGoal.clearSubs(); send({ type: 'subs' }); sRender(); };
+  sRender(); setInterval(sRender, 5000);
   document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => send({ type: 'countdown', minutes: +b.dataset.min }));
 
   /* ---------- music ---------- */

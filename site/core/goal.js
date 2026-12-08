@@ -46,5 +46,15 @@
     tick(); setInterval(tick, POLL);
     if (onBus) onBus(m => { if (m && m.type === 'goalcfg') tick(); });
   }
-  window.BKGoal = { prefs, save, status, fetchSubs, nextTarget, start };
+  /* recent subscribers shown in the band as "Thanks for subscribing, NAME" (name may be empty = unknown) */
+  const SUBS = 'bk-recent-subs', KEEP = 5, MAXAGE = 6 * 3600 * 1000;
+  const subs = () => { try { return (JSON.parse(localStorage.getItem(SUBS) || '[]') || []).filter(x => Date.now() - x.t < MAXAGE).slice(-KEEP); } catch (_) { return []; } };
+  const putSubs = a => { try { localStorage.setItem(SUBS, JSON.stringify(a.slice(-KEEP))); } catch (_) {} };
+  function addSub(name) {
+    name = String(name || '').trim().slice(0, 24); let a = subs();
+    if (name) { const i = a.findIndex(x => !x.name); if (i >= 0) a.splice(i, 1); } // a named thank-you replaces one "unknown" placeholder
+    a.push({ name, t: Date.now() }); putSubs(a); return a;
+  }
+  const clearSubs = () => putSubs([]);
+  window.BKGoal = { prefs, save, status, fetchSubs, nextTarget, start, subs, addSub, clearSubs };
 })();
