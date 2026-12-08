@@ -26,7 +26,7 @@
 
     <div class="lv-region" id="cam">
       <div class="lv-brackets" data-w="brackets"><i></i><i></i><i></i><i></i></div>
-      <div class="lv-identity" data-w="identity"><span id="mark"></span><b id="chan"></b><small id="tag"></small></div>
+      <div class="lv-identity" data-w="identity"><span id="mark"></span><b id="chan"></b></div>
       <div class="lv-live bk-chip" data-w="live"><i class="bk-dot"></i>Live<span class="lv-uptime" id="uptime">00:00:00</span></div>
     </div>
 
@@ -176,7 +176,6 @@
         setTimeout(() => alert({ kind: 'superchat', user: 'ViceKing', amount: '₹500', text: 'Take the bike over the bridge!' }), 2000);
       }
     },
-    onTheme() { $('#tag').textContent = BK.copy('live', 'tag') || cfg.tagline; },
   });
 </script>
 </body>
