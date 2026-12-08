@@ -146,12 +146,12 @@ html.bk-preview body { background: #121216; }
 .lv-seam-shadow { position: absolute; left: 0; width: 1080px; height: 70px; background: linear-gradient(180deg, rgba(0,0,0,.38), transparent); }
 
 /* bottom band */
-.lv-band { position: absolute; left: 0; width: 1080px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 0 36px;
+.lv-band { position: absolute; left: 0; width: 1080px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 36px 34px;
   background: linear-gradient(180deg, var(--band-top, rgba(8,8,12,.0)), var(--band-bot, rgba(8,8,12,.0))); }
 .lv-band-row { display: flex; align-items: center; justify-content: flex-start; gap: 16px; height: 50px; padding: 0 22px; border-radius: 999px; width: fit-content; max-width: 100%;
   background: rgba(10,10,16,.55); border: 1.5px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .lv-rot { position: relative; display: grid; height: 36px; overflow: hidden; }
-.lv-rot > div { grid-area: 1 / 1; display: flex; align-items: center; gap: 12px; white-space: nowrap; font: 500 24px/1 var(--font-ui); opacity: 0; transform: translateY(100%); transition: all .6s var(--ease); }
+.lv-rot > div { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; font: 500 24px/1 var(--font-ui); opacity: 0; transform: translateY(100%); transition: all .6s var(--ease); }
 .lv-rot > div.on { opacity: 1; transform: none; }
 .lv-rot > div.off { opacity: 0; transform: translateY(-100%); }
 .lv-rot .bk-ico { color: var(--accent); font-size: 26px; }
