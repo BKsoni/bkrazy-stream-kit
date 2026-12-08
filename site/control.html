@@ -7,6 +7,7 @@
 <link rel="icon" href="assets/brand/logo-192.png">
 <script src="config.js"></script>
 <script src="core/discover.js"></script>
+<script src="core/goal.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -99,10 +100,19 @@
 <div class="pane" data-pane="live">
   <h2>Widgets</h2><div class="row" id="widgets"></div>
   <details open><summary>Test alert</summary>
-    <div class="two"><select id="aKind"><option value="follow">Follow</option><option value="sub">Member / Sub</option><option value="superchat">Super Chat</option><option value="raid">Raid</option></select><input id="aUser" placeholder="Username" value="NeonDrifter"></div>
+    <div class="two"><select id="aKind"><option value="subscribe">Subscriber</option><option value="follow">Follow</option><option value="sub">Member / Sub</option><option value="superchat">Super Chat</option><option value="raid">Raid</option></select><input id="aUser" placeholder="Username" value="NeonDrifter"></div>
     <div class="two"><input id="aAmt" placeholder="Amount"><input id="aMsg" placeholder="Message"></div><button id="send">Send alert</button></details>
   <details><summary>Chat's challenge</summary><input id="cText" placeholder="Challenge text" style="margin-bottom:5px"><div class="row"><button id="cShow">Show / update</button><button id="cHide">Hide</button></div></details>
-  <details><summary>Goal</summary><div class="two"><input id="gCur" type="number" placeholder="Current"><input id="gTgt" type="number" placeholder="Target"></div><button id="gSet">Update goal</button></details>
+  <details><summary>Subscriber goal</summary>
+    <div class="two"><input id="gCur" type="number" placeholder="Current"><input id="gTgt" type="number" placeholder="Target"></div><button id="gSet">Set by hand</button>
+    <div style="margin:8px 0 4px;color:#9a9aa6;font-size:12px">Or follow your real YouTube subscribers (checks every minute; the target moves up by itself when you reach it):</div>
+    <input id="gKey" type="password" placeholder="YouTube API key" style="margin-bottom:5px" autocomplete="off">
+    <div class="two"><input id="gHandle" placeholder="@bkrazyy"><input id="gStep" type="number" placeholder="Goal step (500)"></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:6px 0"><input type="checkbox" id="gAlert"> Show an alert when a new subscriber arrives</label>
+    <div class="row"><button id="gGo">Go live</button><button id="gTest">Test</button><button id="gStop">Stop &amp; hide goal</button></div>
+    <div id="gStat" style="margin-top:6px;font-size:12px;color:#9a9aa6"></div>
+    <details><summary>Get a free API key (2 minutes)</summary><div style="font-size:12px;line-height:1.5;color:#9a9aa6">Google Cloud Console → new project → APIs &amp; Services → enable <b>YouTube Data API v3</b> → Credentials → Create API key. Restrict it to that API. The key is stored only in this OBS dock, never in GitHub. YouTube rounds counts above 1,000 (1,234 shows as 1,230).</div></details>
+  </details>
   <details><summary>Countdown</summary><div class="row"><button data-min="2">2 min</button><button data-min="5">5 min</button><button data-min="10">10 min</button><button data-min="15">15 min</button></div></details>
 </div>
 
@@ -140,7 +150,14 @@
   $('cShow').onclick = () => send({ type: 'challenge', text: $('cText').value, on: true });
   $('cHide').onclick = () => send({ type: 'challenge', on: false });
   $('gCur').value = cfg.goal.current; $('gTgt').value = cfg.goal.target;
-  $('gSet').onclick = () => send({ type: 'goal', current: +$('gCur').value, target: +$('gTgt').value });
+  $('gSet').onclick = () => { if (+$('gTgt').value) BKGoal.save({ target: +$('gTgt').value }); send({ type: 'goal', current: +$('gCur').value, target: +$('gTgt').value }); };
+  const gp = BKGoal.prefs(); $('gKey').value = gp.key; $('gHandle').value = gp.handle; $('gStep').value = gp.step; $('gAlert').checked = gp.alerts !== false;
+  const gSave = auto => BKGoal.save({ key: $('gKey').value.trim(), handle: $('gHandle').value.trim() || '@bkrazyy', step: +$('gStep').value || 500, alerts: $('gAlert').checked, auto });
+  const gShow = (name, on) => { const b = [...document.querySelectorAll('#widgets button')].find(x => x.textContent.trim() === name); if (b) b.classList.toggle('on', on); send({ type: 'widget', name, on }); };
+  $('gGo').onclick = () => { gSave(true); BKGoal.save({ target: 0 }); gShow('goal', true); send({ type: 'goalcfg' }); $('gStat').textContent = 'Starting…'; };
+  $('gStop').onclick = () => { gSave(false); gShow('goal', false); $('gStat').textContent = 'Stopped. Goal hidden.'; };
+  $('gTest').onclick = () => { gSave(BKGoal.prefs().auto); $('gStat').textContent = 'Checking…'; BKGoal.fetchSubs($('gKey').value.trim(), $('gHandle').value.trim()).then(n => $('gStat').textContent = '✓ Connected: ' + n.toLocaleString() + ' subscribers', e => $('gStat').textContent = '✗ ' + e.message); };
+  setInterval(() => { const p = BKGoal.prefs(), st = BKGoal.status(); if (!p.auto || !st.t) return; $('gStat').textContent = st.ok ? `● Live: ${st.subs.toLocaleString()} subs → goal ${st.target.toLocaleString()}` : '✗ ' + st.err; }, 3000);
   document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => send({ type: 'countdown', minutes: +b.dataset.min }));
 
   /* ---------- music ---------- */
