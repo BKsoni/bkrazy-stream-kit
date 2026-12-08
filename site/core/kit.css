@@ -248,4 +248,4 @@ html.bk-preview body { background: #121216; }
 @keyframes bkNp { 0%, 100% { transform: scaleY(.35) } 50% { transform: scaleY(1) } }
 .bk-still .bk-np-bars i { animation: none; }
 
-[data-scene="live"] .bk-np { top: auto; bottom: 44px; }
+[data-scene="live"] .bk-np { top: 56px; bottom: auto; right: auto; left: 56px; }

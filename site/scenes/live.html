@@ -40,8 +40,8 @@
       <div class="lv-alerts" id="alerts"></div>
     </div>
 
-    <div class="lv-band" id="band" data-w="band">
-      <div class="lv-band-row"><div class="lv-rot" id="rot"></div></div>
+    <div class="lv-band" id="band">
+      <div class="lv-band-row" data-w="band"><div class="lv-rot" id="rot"></div></div>
       <div class="lv-goal" data-w="goal"><span class="lv-goal-label" id="goalLabel"></span><span class="lv-goal-track"><i id="goalBar"></i></span><span class="lv-goal-num" id="goalNum"></span></div>
     </div>
     <div id="guides"></div>
@@ -74,9 +74,9 @@
   function applyWidgets() {
     document.querySelectorAll('[data-w]').forEach(el => {
       let on = widgets[el.dataset.w] !== false;
-      if (el.id === 'band' && el.dataset.room === '0') on = false;
       el.classList.toggle('w-off', !on);
     });
+    $('#band').classList.toggle('w-off', $('#band').dataset.room === '0');
   }
 
   function drawGuides() {
