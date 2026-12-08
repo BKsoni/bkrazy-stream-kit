@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="../core/kit.css">
 <script src="../config.js"></script>
 <script src="../core/kit.js"></script>
+<script src="../core/goal.js"></script>
 </head>
 <body>
 <!--
@@ -109,6 +110,7 @@
     $('#goalLabel').textContent = cfg.goal.label;
     $('#goalNum').textContent = `${cfg.goal.current} / ${cfg.goal.target}`;
     $('#goalBar').style.width = Math.min(100, cfg.goal.current / cfg.goal.target * 100) + '%';
+    $('.lv-goal').classList.toggle('is-live', !!cfg.goal.live);
   }
   function setChallenge(c) {
     Object.assign(cfg.challenge, c || {});
@@ -154,6 +156,7 @@
     if (msg.type === 'goal') setGoal(msg);
     if (msg.type === 'challenge') { setChallenge(msg); if (msg.on != null) { widgets.challenge = !!msg.on; applyWidgets(); } }
   });
+  BKGoal.start(setGoal, BK.on);
   window.BKLive = { alert, applyLayout, setGoal, setChallenge, widgets }; // for StreamerBot / scripts
 
   BK.boot({

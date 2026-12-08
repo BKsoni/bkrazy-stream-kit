@@ -1,0 +1,42 @@
+/* Live subscriber goal: reads your real subscriber count from the YouTube Data API
+   and keeps the goal bar in sync. The API key lives only in this browser (OBS), never in the repo. */
+(function () {
+  'use strict';
+  const KEY = 'bk-goal', STAT = 'bk-goal-status', POLL = 60000;
+  const DEF = { auto: false, key: '', handle: '@bkrazyy', step: 500, target: 0, label: '' };
+  const read = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (_) { return Object.assign({}, d); } };
+  const prefs = () => read(KEY, DEF);
+  const save = patch => { const p = Object.assign(prefs(), patch); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) {} return p; };
+  const status = () => read(STAT, {});
+  const setStatus = s => { try { localStorage.setItem(STAT, JSON.stringify(Object.assign({ t: Date.now() }, s))); } catch (_) {} };
+
+  async function fetchSubs(key, handle) {
+    if (!key) throw new Error('Add your YouTube API key first');
+    const h = encodeURIComponent(String(handle || '').trim().replace(/^@?/, '@'));
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&forHandle=${h}&key=${encodeURIComponent(key)}`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('YouTube answered ' + r.status));
+    const it = j.items && j.items[0];
+    if (!it) throw new Error('Channel not found for ' + handle);
+    if (it.statistics.hiddenSubscriberCount) throw new Error('Subscriber count is hidden on this channel');
+    return +it.statistics.subscriberCount;
+  }
+  // next milestone above n, in steps (e.g. step 500: 740 -> 1000, 1000 -> 1500)
+  const nextTarget = (n, step) => (Math.floor(n / Math.max(1, step)) + 1) * Math.max(1, step);
+
+  function start(apply, onBus) {
+    async function tick() {
+      const p = prefs(); if (!p.auto || !p.key) return;
+      try {
+        const n = await fetchSubs(p.key, p.handle);
+        let t = +p.target || 0;
+        if (!t || n >= t) { t = nextTarget(n, p.step); save({ target: t }); }
+        apply({ current: n, target: t, live: true });
+        setStatus({ ok: true, subs: n, target: t });
+      } catch (e) { setStatus({ ok: false, err: String(e.message || e) }); }
+    }
+    tick(); setInterval(tick, POLL);
+    if (onBus) onBus(m => { if (m && m.type === 'goalcfg') tick(); });
+  }
+  window.BKGoal = { prefs, save, status, fetchSubs, nextTarget, start };
+})();

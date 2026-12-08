@@ -157,6 +157,8 @@ html.bk-preview body { background: #121216; }
 
 .lv-goal { display: flex; align-items: center; gap: 18px; }
 .lv-goal-label { font: 700 20px/1 var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; }
+.lv-goal.is-live .lv-goal-label::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; margin-right: 10px; animation: bkPulse 1.4s ease-in-out infinite; }
+@keyframes bkPulse { 0%, 100% { opacity: 1 } 50% { opacity: .25 } }
 .lv-goal-track { flex: 1; height: 12px; border-radius: 12px; background: rgba(255,255,255,.14); overflow: hidden; }
 .lv-goal-track i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 12px; transition: width 1s var(--ease); }
 .lv-goal-num { font: 500 22px/1 var(--font-mono); white-space: nowrap; }

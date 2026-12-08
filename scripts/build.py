@@ -16,7 +16,7 @@ if out.exists():
     shutil.rmtree(out)
 shutil.copytree(src, out, ignore=shutil.ignore_patterns('README-kit.md', '.DS_Store'))
 
-pat = re.compile(r'''((?:src|href)=")((?:\.\./)?(?:config\.js|core/(?:kit|music|discover)\.js|core/kit\.css))(")''')
+pat = re.compile(r'''((?:src|href)=")((?:\.\./)?(?:config\.js|core/(?:kit|music|discover|goal)\.js|core/kit\.css))(")''')
 n = 0
 for page in out.rglob('*.html'):
     t = page.read_text(encoding='utf-8')
