@@ -319,7 +319,7 @@
     const paint = () => {
       const show = wOn && st && st.playing && st.title && !st.muted && st.volume > 0.001;
       el.dataset.hidden = show ? '' : '1';
-      if (st) el.querySelector('.bk-np-text').innerHTML = `<b>${esc(st.title)}</b>${st.artist ? ' · ' + esc(st.artist) : ''}`;
+      if (st) el.querySelector('.bk-np-text').innerHTML = `<b>${esc(st.title)}</b>${st.artist ? '<small>' + esc(st.artist) + '</small>' : ''}`;
     };
     on(m => {
       if (m.type === 'music-state') { st = m.state; paint(); }
