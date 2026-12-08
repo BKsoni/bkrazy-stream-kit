@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const KEY = 'bk-goal', STAT = 'bk-goal-status', POLL = 60000;
-  const DEF = { auto: false, key: '', handle: '@bkrazyy', step: 500, target: 0, label: '' };
+  const DEF = { auto: false, key: '', handle: '@bkrazyy', step: 500, target: 0, label: '', alerts: true };
   const read = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (_) { return Object.assign({}, d); } };
   const prefs = () => read(KEY, DEF);
   const save = patch => { const p = Object.assign(prefs(), patch); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) {} return p; };
@@ -24,11 +24,19 @@
   // next milestone above n, in steps (e.g. step 500: 740 -> 1000, 1000 -> 1500)
   const nextTarget = (n, step) => (Math.floor(n / Math.max(1, step)) + 1) * Math.max(1, step);
 
-  function start(apply, onBus) {
+  function start(apply, onBus, onGain) {
     async function tick() {
       const p = prefs(); if (!p.auto || !p.key) return;
       try {
         const n = await fetchSubs(p.key, p.handle);
+        // new-subscriber alert: count went up since the last check (YouTube does not share who subscribed)
+        const last = read('bk-goal-last', { n: null }).n;
+        try { localStorage.setItem('bk-goal-last', JSON.stringify({ n })); } catch (_) {}
+        if (onGain && p.alerts !== false && last != null && n > last && n - last <= 50) {
+          // above 1,000 YouTube rounds the count, so one jump can hide several subscribers: show one alert
+          const times = n >= 1000 ? 1 : Math.min(5, n - last);
+          for (let i = 0; i < times; i++) onGain(n);
+        }
         let t = +p.target || 0;
         if (!t || n >= t) { t = nextTarget(n, p.step); save({ target: t }); }
         apply({ current: n, target: t, live: true });

@@ -120,6 +120,7 @@
 
   /* ---------- alerts (queued) ---------- */
   const KINDS = {
+    subscribe: { icon: 'heart', label: 'New subscriber', main: u => `<em>${u}</em> just subscribed` },
     follow:    { icon: 'heart', label: 'New follower', main: u => `<em>${u}</em> just followed` },
     sub:       { icon: 'star',  label: 'New member',   main: u => `<em>${u}</em> joined the crew` },
     superchat: { icon: 'bolt',  label: 'Super Chat',   main: (u, a) => `<em>${u}</em> sent ${a || ''}` },
@@ -156,7 +157,7 @@
     if (msg.type === 'goal') setGoal(msg);
     if (msg.type === 'challenge') { setChallenge(msg); if (msg.on != null) { widgets.challenge = !!msg.on; applyWidgets(); } }
   });
-  BKGoal.start(setGoal, BK.on);
+  BKGoal.start(setGoal, BK.on, n => alert({ kind: 'subscribe', user: 'A new viewer', amount: n }));
   window.BKLive = { alert, applyLayout, setGoal, setChallenge, widgets }; // for StreamerBot / scripts
 
   BK.boot({
