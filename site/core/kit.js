@@ -347,6 +347,8 @@
     await setTheme(cfg.theme);
     ctx.ready && ctx.ready();
     nowPlaying(); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
+    // heartbeat: lets the control panel show which OBS sources it can actually reach
+    const hb = () => send({ type: 'hb', scene: ctx.scene }, true); hb(); setInterval(hb, 4000);
     autoUpdate();
     requestAnimationFrame(() => root.classList.add('bk-in'));
   }

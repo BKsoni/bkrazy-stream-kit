@@ -191,7 +191,7 @@
   BK.on(onMsg);
   loadLib(true).then(() => { if (prefs.playing) start(); else broadcast(); });
   setInterval(() => loadLib(false), 60000);
-  setInterval(() => { if (cur) broadcast(); }, 1000);
+  setInterval(() => { if (!cur) broadcast(); }, 2000); setInterval(() => { if (cur) broadcast(); }, 1000);
   addEventListener('click', () => { if (blocked && cur) resume(); });
   window.BKMusic = { onMsg, snapshot };
 })();

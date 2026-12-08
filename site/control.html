@@ -22,6 +22,12 @@
   .tabs { display: flex; gap: 2px }
   .tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: #9a9aa6; padding: 7px 4px; font-size: 12px }
   .tabs button.on { color: #c6ff3d; border-bottom-color: #c6ff3d; background: none }
+
+  .conn { display: flex; gap: 5px; flex-wrap: wrap; margin: 0 0 6px; font-size: 11px; color: #9a9aa6; align-items: center }
+  .conn span.c { padding: 2px 8px; border-radius: 999px; border: 1px solid #2a2a31; color: #666 } .conn span.c.ok { color: #c6ff3d; border-color: #5d8a1f }
+  .warn { background: #2a1f0a; border: 1px solid #f9a825; color: #ffd48a; border-radius: 10px; padding: 9px 11px; margin: 0 0 6px; font-size: 12px; line-height: 1.4 }
+  .warn b { color: #fff } .warn code { background: #111; padding: 1px 5px; border-radius: 4px; word-break: break-all; display: inline-block }
+  .warn button { margin-top: 6px }
   .pane { display: none; padding: 10px } .pane.on { display: block }
   h2 { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #9a9aa6; margin: 12px 0 6px } h2:first-child { margin-top: 0 }
   .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center }
@@ -53,6 +59,7 @@
 <body>
 <header>
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
+  <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
   <nav class="tabs" id="tabs"><button data-t="music">🎵 Music</button><button data-t="discover">🔎 Discover</button><button data-t="live">🎛 Live</button><button data-t="look">🎨 Look</button></nav>
 </header>
@@ -139,8 +146,10 @@
   /* ---------- music ---------- */
   const M = { st: null, seen: 0 };
   const mSend = (action, extra) => send(Object.assign({ type: 'music', action, _id: Date.now() + '-' + Math.random().toString(36).slice(2) }, extra), true);
-  addEventListener('storage', e => { if (e.key === 'bkrazy-kit' && e.newValue) { try { const m = JSON.parse(e.newValue).msg; if (m && m.type === 'music-state') mState(m.state); } catch (_) {} } });
-  if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'music-state') mState(e.data.state); };
+  const HB = {}, T0 = Date.now();
+  const onBus = m => { if (!m) return; if (m.type === 'hb') HB[m.scene] = Date.now(); else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
+  addEventListener('storage', e => { if (e.key === 'bkrazy-kit' && e.newValue) { try { onBus(JSON.parse(e.newValue).msg); } catch (_) {} } });
+  if (bc) bc.onmessage = e => onBus(e.data);
   const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   function mState(st) {
     M.st = st; M.seen = Date.now();
@@ -238,8 +247,26 @@
     discover({ offset: p.offset }).then(() => { if (D.list.length) $('dRes').firstChild.click(); });
   };
 
+  /* ---------- connection status: what can this panel actually reach? ---------- */
+  const NAMES = [['music', 'Music'], ['live', 'Overlay'], ['starting', 'Starting'], ['brb', 'BRB'], ['ending', 'Ending']];
+  function conn() {
+    const now = Date.now(), heard = k => HB[k] && now - HB[k] < 12000, any = NAMES.some(([k]) => heard(k));
+    $('conn').innerHTML = '<span>OBS:</span>' + NAMES.map(([k, n]) => `<span class="c ${heard(k) ? 'ok' : ''}">${heard(k) ? '●' : '○'} ${n}</span>`).join('') + '<span title="Grey scenes that are not on air are normal; BK Music should always be green">?</span>';
+    const w = $('warn');
+    if (now - T0 < 7000) { w.hidden = true; return; }
+    if (!any) {
+      w.hidden = false;
+      w.innerHTML = `<b>Not connected to OBS.</b> This page can only control OBS when it is open <b>inside OBS</b> (OBS and Chrome are separate browsers and cannot talk to each other).<br>In OBS: <b>Docks → Custom Browser Docks</b>, name it <code>BK Control</code>, and use this address:<br><code>${esc(location.href.split('#')[0])}</code><br><button id="cpy">Copy address</button>`;
+      const b = $('cpy'); if (b) b.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(location.href.split('#')[0]) : Promise.reject()).then(() => b.textContent = 'Copied', () => prompt('Copy:', location.href.split('#')[0]));
+      $('miniT').innerHTML = '<span style="color:#f9a825">Not connected to OBS</span>';
+    } else if (!heard('music')) {
+      w.hidden = false;
+      w.innerHTML = '<b>BK Music is not running.</b> Add the Browser Source <code>?scene=music</code> to your scenes, and untick “Shutdown source when not visible”. Other sources are connected.';
+      $('miniT').innerHTML = '<span style="color:#f9a825">BK Music source not running</span>';
+    } else w.hidden = true;
+  }
   mSend('hello');
-  setInterval(() => { if (!M.st || Date.now() - M.seen > 4000) { $('mStat').textContent = 'music engine offline: add the BK Music source in OBS'; $('miniT').innerHTML = '<span>Music engine offline</span>'; mSend('hello'); } }, 3000);
+  setInterval(() => { conn(); if (!M.st || Date.now() - M.seen > 4000) mSend('hello'); }, 2000); conn();
 </script>
 </body>
 </html>
