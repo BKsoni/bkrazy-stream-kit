@@ -94,7 +94,7 @@
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
-  <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="live">🎛 Live</button><button data-t="look">🎨 Look</button></nav>
+  <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
 <!-- ============ SOUND  (music + discover in one place) ============ -->
@@ -162,6 +162,21 @@
   <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix</p>
 </div>
 
+<!-- ============ CHAT  (the chatting scene) ============ -->
+<div class="pane" data-pane="chat">
+  <p class="note" style="margin:0 0 10px">Your warm-up scene: big face cam + your live chat. In OBS add a Browser Source <code>?scene=chatting</code>, then put your camera and a live-chat source in the two boxes (open it with <code>&amp;guides=1</code> once to see the exact numbers).</p>
+  <h2>Chat layout</h2><div class="row" id="chatLayouts"></div>
+  <p class="note" id="chatLayoutNote" style="margin-top:4px"></p>
+  <h2>Topic card</h2>
+  <input id="tText" placeholder="Aaj kya khelenge? Chat batao" style="margin-bottom:5px">
+  <div class="row"><button id="tShow">Show / update</button><button id="tHide">Hide</button></div>
+  <h2>Reactions</h2><div class="row" id="reacts"></div>
+  <p class="note" style="margin-top:4px">Floats emoji across the chatting scene — good when chat says something funny.</p>
+  <h2>Gameplay starts in</h2>
+  <div class="row"><button data-gmin="1">1 min</button><button data-gmin="3">3 min</button><button data-gmin="5">5 min</button><button data-gmin="10">10 min</button><button data-gmin="0">Hide</button></div>
+  <p class="note" style="margin-top:4px">Shows a countdown chip on the chatting scene, so people know when the game starts.</p>
+</div>
+
 <!-- ============ LIVE ============ -->
 <div class="pane" data-pane="live">
   <h2>Widgets</h2><div class="row" id="widgets"></div>
@@ -206,6 +221,7 @@
   const $ = id => document.getElementById(id);
   const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const send = (msg, quiet) => {
+    if (!msg._id) msg._id = Date.now() + '-' + Math.random().toString(36).slice(2);   // scenes drop the echo
     try { bc && bc.postMessage(msg); } catch (_) {}
     try { localStorage.setItem('bkrazy-kit', JSON.stringify({ msg, t: Date.now() + Math.random() })); } catch (_) {}
     if (!quiet) { const s = $('status'); s.textContent = 'sent: ' + msg.type; setTimeout(() => s.textContent = 'ready', 1200); }
@@ -270,6 +286,15 @@
     // the seam line only exists when the cam sits above the gameplay, so hide that switch in horizontal
     Object.keys(wState).filter(w => !(h && w === 'seam')).forEach(w =>
       $('widgets').appendChild(btn(w, b => { b.classList.toggle('on'); wState[w] = b.classList.contains('on'); send({ type: 'widget', name: w, on: wState[w] }); }, wState[w])));
+
+    // chatting scene has its own layouts
+    const cl = h ? (cfg.chatLayoutsHorizontal || {}) : (cfg.chatLayouts || {});
+    const ccur = h ? cfg.chatLayoutHorizontal : cfg.chatLayout;
+    $('chatLayouts').innerHTML = '';
+    Object.keys(cl).forEach(l => $('chatLayouts').appendChild(btn(l, b => { exclusive($('chatLayouts'), b); send({ type: 'layout', scene: 'chatting', name: l }); }, l === ccur)));
+    $('chatLayoutNote').textContent = h
+      ? 'split: cam and chat side by side · bigcam: wider cam, slim chat'
+      : 'stack: cam on top, chat below · bigcam: taller cam, shorter chat';
   };
   lists();
   $('send').onclick = () => send({ type: 'alert', kind: $('aKind').value, user: $('aUser').value, amount: $('aAmt').value, text: $('aMsg').value });
@@ -290,6 +315,13 @@
   $('sClear').onclick = () => { BKGoal.clearSubs(); send({ type: 'subs' }); sRender(); };
   sRender(); setInterval(sRender, 5000);
   document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => send({ type: 'countdown', minutes: +b.dataset.min }));
+
+  /* ---------- chatting scene ---------- */
+  $('tText').value = (cfg.chat && cfg.chat.topic) || '';
+  $('tShow').onclick = () => { send({ type: 'topic', text: $('tText').value, on: true }); toast('Topic updated'); };
+  $('tHide').onclick = () => { send({ type: 'topic', on: false }); toast('Topic hidden'); };
+  ['🔥', '😂', '👋', '💯', '🎉', '😱'].forEach(e => $('reacts').appendChild(btn(e, () => send({ type: 'react', emoji: e }, true))));
+  document.querySelectorAll('[data-gmin]').forEach(b => b.onclick = () => { send({ type: 'countdown', minutes: +b.dataset.gmin }); toast(+b.dataset.gmin ? 'Countdown: ' + b.dataset.gmin + ' min' : 'Countdown hidden'); });
 
   /* ---------- music ---------- */
   const M = { st: null, seen: 0 };
@@ -410,7 +442,7 @@
   };
 
   /* ---------- connection status: what can this panel actually reach? ---------- */
-  const NAMES = [['music', 'Music'], ['live', 'Overlay'], ['starting', 'Starting'], ['brb', 'BRB'], ['ending', 'Ending']];
+  const NAMES = [['music', 'Music'], ['live', 'Overlay'], ['chatting', 'Chat'], ['starting', 'Starting'], ['brb', 'BRB'], ['ending', 'Ending']];
   function conn() {
     const now = Date.now(), heard = k => HB[k] && now - HB[k] < 12000, any = NAMES.some(([k]) => heard(k));
     $('conn').innerHTML = '<span>OBS:</span>' + NAMES.map(([k, n]) => `<span class="c ${heard(k) ? 'ok' : ''}">${heard(k) ? '●' : '○'} ${n}</span>`).join('') + '<span title="Grey scenes that are not on air are normal; BK Music should always be green">?</span>';

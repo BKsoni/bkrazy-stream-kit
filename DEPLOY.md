@@ -99,3 +99,14 @@ Horizontal live layouts: `arcade` (game full screen), `rail` (broadcast bars wit
 Music and Discover are one **Sound** tab. The now-playing card sits at the top (click the progress bar to jump inside a track), with transport and volume under it, then three views: **Playing** (the queue and “add a track by link”), **Find music** (Jamendo search, moods and categories) and **Per scene** (playlist and volume per OBS scene, plus auto-surprise).
 
 Keyboard shortcuts while the dock has focus: space play/pause, ← → tracks, M mute, S new mix.
+
+### Chatting scene (the warm-up)
+
+`?scene=chatting` is the scene to run straight after “Starting soon”: a big face cam, your live chat beside it,
+a topic card, rotating questions and the subscriber goal. In OBS add a Browser Source with that URL, then put your
+camera in the CAM box and a live-chat source (YouTube popout or a chat widget) in the CHAT box — open the scene once
+with `&guides=1` to read the exact positions and sizes.
+
+The control panel has a **Chat** tab: layout (split / bigcam horizontal, stack / bigcam vertical), the topic card,
+emoji reactions that float across the scene, and a “gameplay starts in” countdown. Live-scene layouts now live in the
+**Live** tab, so each stage scene has its own.

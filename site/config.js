@@ -118,8 +118,36 @@ window.BK_CONFIG = {
     'Subscribe to level up the channel',
   ],
 
+  /* ---------------- CHATTING SCENE  (?scene=chatting) ----------------
+     The warm-up scene: big face cam + your live chat, used right after “Starting soon”.
+     Put your camera in the CAM box and a YouTube live-chat browser source in the CHAT box
+     (open chatting.html?guides=1 for the exact OBS numbers). */
+  chat: {
+    topic: 'Aaj kya khelenge? Chat batao',          // the topic card; change it live from the control panel
+    camTag: 'PLAYER 1',
+    chatHint: 'Say hi in chat',
+    prompts: [                                       // rotate under the cam — ask something, get replies
+      'Kahan se ho? Chat me batao',
+      'Aaj ka challenge tum decide karo',
+      'Pehli baar aaye ho? Say hi',
+      'GTA 6 me sabse pehle kya karun?',
+    ],
+  },
+  chatLayout: 'stack',
+  chatLayouts: {                                     // vertical 1080 × 1920
+    stack:  { cam: { x: 40, y: 410, w: 1000, h: 562 }, chat: { x: 40, y: 1190, w: 1000, h: 570 } },
+    bigcam: { cam: { x: 40, y: 390, w: 1000, h: 750 }, chat: { x: 40, y: 1350, w: 1000, h: 410 } },
+  },
+  chatLayoutHorizontal: 'split',
+  chatLayoutsHorizontal: {                           // horizontal 1920 × 1080
+    split:  { cam: { x: 56, y: 214, w: 1152, h: 648 }, chat: { x: 1272, y: 214, w: 600, h: 776 } },
+    bigcam: { cam: { x: 56, y: 170, w: 1280, h: 720 }, chat: { x: 1384, y: 170, w: 480, h: 740 } },
+  },
+
   /* Live overlay widgets — true = visible on load. Toggle live from control.html */
   widgets: {
+    topic: true,          // chatting: the topic card
+    prompts: true,        // chatting: rotating questions under the cam
     identity:  true,   // small BKRazy tag on the cam
     live:      true,   // LIVE pill + uptime
     brackets:  true,   // thin HUD corner ticks on the cam

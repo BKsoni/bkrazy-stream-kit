@@ -39,3 +39,5 @@ html[data-orient="h"][data-theme="arcade"] .sc-kicker::before { content: ''; wid
 html[data-orient="h"][data-theme="arcade"] .sc-count { font-family: var(--font-mono); color: var(--accent); text-shadow: 0 0 30px rgba(198,255,61,.5); }
 html[data-orient="h"][data-theme="arcade"] .sc-avatar .bk-avatar-img { -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 30px rgba(139,123,255,.55)); }
 .bk-still .ar-rings i, .bk-still .ar-floor::before, .bk-still .ar-px i { animation: none; }
+
+html[data-scene="chatting"] .ar-rings { display: none; }

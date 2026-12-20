@@ -76,7 +76,8 @@ html[data-orient="h"] .hd-camtag { position: absolute; left: -2px; top: -36px; d
 html[data-orient="h"] .hd-camtag i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b4e; animation: bkPulseLive calc(1.8s * var(--speed)) infinite; }
 html[data-orient="h"] .hd-camtag { display: flex; }
 html[data-layout="rail"] .hd-camtag { top: auto; bottom: -2px; }
-html[data-orient="h"] .lv-identity, html[data-orient="h"] .lv-live, html[data-orient="h"] .lv-seam, html[data-orient="h"] .lv-seam-shadow, html[data-orient="h"] .lv-goal { display: none !important; }
+/* the live overlay replaces these with the player card; other scenes (chatting) still use them */
+html[data-orient="h"][data-scene="live"] :is(.lv-identity, .lv-live, .lv-seam, .lv-seam-shadow, .lv-goal) { display: none !important; }
 
 /* ---------- LIVE: dock under the cam (handles as hotbar slots + rotating line) ---------- */
 html[data-orient="h"] .lv-band { position: absolute; display: flex; flex-direction: column; gap: 8px; padding: 0; align-items: stretch; justify-content: flex-start; background: none; }

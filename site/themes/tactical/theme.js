@@ -24,6 +24,7 @@ BK.registerTheme('tactical', {
     brb:      { kicker: 'Tactical timeout', title: 'Be Right\nBack' },
     ending:   { kicker: 'GG — good games', title: 'Match\nOver', sub: 'Next queue' },
     live:     { tag: 'Ranked' },
+    chatting: { kicker: 'Briefing', title: 'Comms\nOpen', chat: 'SQUAD CHAT' },
   },
   video: null,
 
