@@ -9,7 +9,7 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
   default theme, live layout, goal and challenge text, widget switches.
 - `site/themes/<name>/` — a theme (theme.js + theme.css). Copy `themes/_template` to add one; never edit `core/` for a new theme.
 - `site/core/kit.js`, `kit.css` — the engine shared by every scene. Change only when a request cannot be done in config or a theme.
-- `site/scenes/*.html` — starting, live, brb, ending. `site/control.html` — the live control panel (OBS dock).
+- `site/scenes/*.html` — starting, live, brb, ending. `site/control.html` — the live control panel (OBS dock): three tabs (Sound, Live, Look); Sound holds the player plus three sub-views (queue, find, per scene) switched by `#subtabs`.
 - `site/music/playlist.json` — playlists and per-scene music presets; MP3s go in `site/music/<folder>/`. `site/core/music.js` is the engine behind `?scene=music`. Only add tracks the streamer has rights to (NCS with credit, StreamBeats, YouTube Audio Library, own or licensed music); never add commercial songs.
 - `site/assets/` — art, avatar, brand images. Replace images by adding a NEW file name and pointing the theme at it.
 - `scripts/validate.py` (run it before finishing) and `scripts/build.py` (deploy step; do not edit casually).
