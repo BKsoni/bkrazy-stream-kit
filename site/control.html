@@ -55,45 +55,111 @@
   .res img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; background: #111 } .res .tt { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .res small { color: #888 }
   .lic { font-size: 9px; border: 1px solid #3a3a44; border-radius: 4px; padding: 1px 4px; margin-left: 4px; color: #bbb } .lic.ok { border-color: #5d8a1f; color: #c6ff3d }
   .empty { padding: 12px; color: #777 }
+
+  /* ---- sound tab ---- */
+  .now { display: flex; gap: 10px; align-items: center; background: #1b1b20; border: 1px solid #2a2a31; border-radius: 12px; padding: 10px; margin-bottom: 8px }
+  .now .art { position: relative; flex: none; width: 58px; height: 58px; border-radius: 9px; background: #111114 center/cover no-repeat; border: 1px solid #2a2a31; display: grid; place-items: center; overflow: hidden }
+  .eq { display: flex; align-items: flex-end; gap: 3px; height: 20px }
+  .eq i { width: 4px; height: 5px; background: #3a3a44; border-radius: 2px }
+  .now.live .eq i { background: #c6ff3d; animation: eq .9s ease-in-out infinite }
+  .now.live .eq i:nth-child(2) { animation-delay: .15s } .now.live .eq i:nth-child(3) { animation-delay: .3s } .now.live .eq i:nth-child(4) { animation-delay: .45s }
+  @keyframes eq { 0%, 100% { height: 5px } 50% { height: 20px } }
+  .now .bar { height: 6px; margin: 7px 0 3px; cursor: pointer }
+  .now .bar:hover { background: #34343d } .now .bar i { transition: width .25s linear }
+  .times { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #777 }
+  .times .off { flex: 1; text-align: center; margin: 0 }
+  .transport { display: flex; gap: 5px; align-items: center; margin-bottom: 7px }
+  .transport button { flex: 1; min-width: 0; padding: 9px 6px; font-size: 13px; white-space: nowrap }
+  .transport + .transport { margin-bottom: 9px }
+  .transport + .transport button { font-size: 12px }
+  body[data-tab="sound"] .mini { display: none }
+  .transport button.big { flex: 2.2; background: #c6ff3d; color: #111; border-color: #c6ff3d }
+  .transport button.big:hover { filter: brightness(1.08) }
+  .volrow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #9a9aa6 }
+  .volrow input { flex: 1; width: auto } .volrow span:last-child { width: 26px; text-align: right; font-size: 11px }
+  .subtabs { display: flex; gap: 4px; background: #1b1b20; border: 1px solid #2a2a31; border-radius: 10px; padding: 3px; margin-bottom: 9px }
+  .subtabs button { flex: 1; border: 0; background: none; color: #9a9aa6; padding: 7px 4px; font-size: 12px; border-radius: 7px }
+  .subtabs button.on { background: #2f2f38; color: #c6ff3d }
+  .sub { display: none } .sub.on { display: block }
+  .toast { position: fixed; left: 50%; bottom: 12px; transform: translate(-50%, 20px); background: #c6ff3d; color: #111; font-weight: 700; font-size: 12px;
+    padding: 7px 14px; border-radius: 999px; opacity: 0; pointer-events: none; transition: .25s; z-index: 9 }
+  .toast.on { opacity: 1; transform: translate(-50%, 0) }
+  .tl div.cur span::before { content: '▶ '; color: #c6ff3d }
+  .keys { color: #666; font-size: 10px; text-align: center; margin-top: 10px }
 </style>
 </head>
 <body>
+<div class="toast" id="toast"></div>
 <header>
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
-  <nav class="tabs" id="tabs"><button data-t="music">🎵 Music</button><button data-t="discover">🔎 Discover</button><button data-t="live">🎛 Live</button><button data-t="look">🎨 Look</button></nav>
+  <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="live">🎛 Live</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
-<!-- ============ MUSIC ============ -->
-<div class="pane" data-pane="music">
-  <div class="np-t" id="mTitle">Nothing playing</div><div class="np-a" id="mArtist">&nbsp;</div>
-  <div class="bar"><i id="mBar"></i></div>
-  <div class="row" style="margin-bottom:6px"><button id="mPrev">⏮</button><button id="mToggle">▶ Play</button><button id="mNext">⏭</button><button id="mMute">Mute</button><button id="mShuffle">Shuffle</button><span id="mStat" class="off"></span></div>
-  <div class="row" style="margin-bottom:6px"><span style="width:44px;color:#9a9aa6">Volume</span><input id="mVol" type="range" min="0" max="100" style="flex:1;width:auto"><span id="mVolN" style="width:28px;text-align:right">0</span></div>
-  <div class="two"><select id="mList"></select><button id="mAuto">Auto per scene</button></div>
-  <div class="tl" id="mTracks"></div>
-  <details><summary>Scene presets</summary><div id="mPresets"></div><div class="note">Each scene applies its playlist and volume when it appears in OBS. “Go” applies it now.</div></details>
-  <details><summary>Add a track by link</summary>
-    <div class="two"><input id="mcTitle" placeholder="Title"><input id="mcArtist" placeholder="Artist"></div>
-    <input id="mcSrc" placeholder="Direct .mp3 link (https://…)" style="margin-bottom:5px"><button id="mcAdd">Add to “My links”</button>
-    <div class="note">Direct audio files only (not YouTube, Spotify or Drive pages). Saved in OBS, instant, no deploy.</div></details>
-  <details><summary>Credits for the stream description</summary><button id="mCredit">Copy credits</button><div class="note">Lists every track played this session, with licence and links.</div></details>
-</div>
+<!-- ============ SOUND  (music + discover in one place) ============ -->
+<div class="pane" data-pane="sound">
 
-<!-- ============ DISCOVER ============ -->
-<div class="pane" data-pane="discover">
-  <div class="row" style="margin-bottom:6px"><button id="dSurprise" class="on">🎲 Surprise me</button><button id="dSafe" class="on">Commercial-safe only</button><span id="dStat" class="off"></span></div>
-  <div class="chips" id="dSort"></div>
-  <div class="chips" id="dCats"></div>
-  <div class="two"><input id="dQ" placeholder="Search (optional)"><button id="dGo">Show choices</button></div>
-  <div class="res" id="dRes"><div class="empty">Pick a sort and a category, then “Show choices”. Tap a track to play the list from there; ＋ saves it to My links.</div></div>
-  <details id="dSetup"><summary>Jamendo client ID</summary>
-    <input id="dKey" placeholder="Paste your client ID">
-    <div class="note">Free at devportal.jamendo.com. Stored in this OBS browser only. Music is Creative Commons: credit it (Music → Credits).</div></details>
-  <details id="dAutoBox"><summary>Auto-surprise at Starting scene</summary>
-    <div class="row" style="margin-bottom:6px"><button id="dAuto">Off</button><span class="note" style="margin:0">Fresh trending mix each time the Starting scene appears</span></div>
-    <div class="chips" id="dPool"></div><div class="note">Tick the categories it may pick from (none ticked = all).</div></details>
+  <!-- now playing -->
+  <div class="now">
+    <div class="art" id="mArt"><span class="eq"><i></i><i></i><i></i><i></i></span></div>
+    <div style="min-width:0;flex:1">
+      <div class="np-t" id="mTitle">Nothing playing</div>
+      <div class="np-a" id="mArtist">&nbsp;</div>
+      <div class="bar" id="mSeek" title="Click to jump"><i id="mBar"></i></div>
+      <div class="times"><span id="mPos">0:00</span><span id="mStat" class="off"></span><span id="mDur">0:00</span></div>
+    </div>
+  </div>
+
+  <div class="transport">
+    <button id="mPrev" title="Previous track  (←)">⏮</button>
+    <button id="mToggle" class="big" title="Play / pause  (space)">▶ Play</button>
+    <button id="mNext" title="Next track  (→)">⏭</button>
+  </div>
+  <div class="transport">
+    <button id="mMute" title="Mute  (M)">Mute</button>
+    <button id="mShuffle" title="Play this list in random order">Shuffle</button>
+    <button id="dSurprise" title="Fresh mix from Jamendo  (S)">🎲 New mix</button>
+  </div>
+  <div class="volrow"><span>🔈</span><input id="mVol" type="range" min="0" max="100"><span id="mVolN">0</span></div>
+
+  <nav class="subtabs" id="subtabs">
+    <button data-s="queue">▶ Playing</button><button data-s="find">🔎 Find music</button><button data-s="scenes">🎬 Per scene</button>
+  </nav>
+
+  <!-- ---- playing now ---- -->
+  <div class="sub" data-sub="queue">
+    <div class="two"><select id="mList"></select><button id="mCredit">Copy credits</button></div>
+    <div class="tl" id="mTracks"></div>
+    <details><summary>Add a track by link</summary>
+      <div class="two"><input id="mcTitle" placeholder="Title"><input id="mcArtist" placeholder="Artist"></div>
+      <input id="mcSrc" placeholder="Direct .mp3 link (https://…)" style="margin-bottom:5px"><button id="mcAdd">Add to “My links”</button>
+      <div class="note">Direct audio files only (not YouTube, Spotify or Drive pages). Saved in OBS, instant, no deploy.</div></details>
+    <div class="note">“Copy credits” lists every track played this session with its licence — paste it in the video description.</div>
+  </div>
+
+  <!-- ---- find music (Jamendo) ---- -->
+  <div class="sub" data-sub="find">
+    <div class="chips" id="dSort"></div>
+    <div class="chips" id="dCats"></div>
+    <div class="two" style="margin-bottom:0"><input id="dQ" placeholder="Search (optional)" ><button id="dGo">Show choices</button></div>
+    <div class="row" style="margin:6px 0"><button id="dSafe" class="on">✓ Commercial-safe only</button><span id="dStat" class="off"></span></div>
+    <div class="res" id="dRes"><div class="empty">Pick a mood and a category, then “Show choices”. Tap a track to play the list from there; ＋ saves it to My links.</div></div>
+    <details id="dSetup"><summary>Jamendo client ID</summary>
+      <input id="dKey" placeholder="Paste your client ID">
+      <div class="note">Free at devportal.jamendo.com. Stored in this OBS browser only. Music is Creative Commons: credit it with “Copy credits”.</div></details>
+  </div>
+
+  <!-- ---- per scene ---- -->
+  <div class="sub" data-sub="scenes">
+    <div id="mPresets"></div>
+    <div class="note">Each scene applies its playlist and volume when it appears in OBS. “Go” applies it now.</div>
+    <div class="row" style="margin:10px 0 0"><button id="mAuto">Auto per scene</button><span class="note" style="margin:0">Follow these presets automatically</span></div>
+    <details id="dAutoBox" style="margin-top:10px"><summary>Auto-surprise at Starting scene</summary>
+      <div class="row" style="margin-bottom:6px"><button id="dAuto">Off</button><span class="note" style="margin:0">Fresh trending mix each time the Starting scene appears</span></div>
+      <div class="chips" id="dPool"></div><div class="note">Tick the categories it may pick from (none ticked = all).</div></details>
+  </div>
+  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix</p>
 </div>
 
 <!-- ============ LIVE ============ -->
@@ -147,10 +213,27 @@
   const btn = (label, fn, on) => { const b = document.createElement('button'); b.textContent = label; if (on) b.classList.add('on'); b.onclick = () => fn(b); return b; };
   const exclusive = (wrap, b) => { wrap.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
 
-  /* ---------- tabs ---------- */
-  function tab(t) { document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === t)); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); try { localStorage.setItem('bk-ctl-tab', t); } catch (_) {} }
+  let toastT;
+  const toast = msg => { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1600); };
+
+  /* ---------- tabs + sub-tabs ---------- */
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
+  function tab(t) {
+    if (t === 'music' || t === 'discover') t = 'sound';                 // old saved tabs still work
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === t));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    document.body.dataset.tab = t;
+    ls.set('bk-ctl-tab', t);
+  }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
-  tab((() => { try { return localStorage.getItem('bk-ctl-tab'); } catch (_) {} })() || 'music');
+  tab(ls.get('bk-ctl-tab') || 'sound');
+  function sub(s) {
+    document.querySelectorAll('.sub').forEach(p => p.classList.toggle('on', p.dataset.sub === s));
+    document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+    ls.set('bk-ctl-sub', s);
+  }
+  document.querySelectorAll('#subtabs button').forEach(b => b.onclick = () => sub(b.dataset.s));
+  sub(ls.get('bk-ctl-sub') || 'queue');
 
   /* ---------- look + live ---------- */
   /* orientation: one click switches every OBS scene between vertical 1080x1920 and horizontal 1920x1080 */
@@ -223,8 +306,12 @@
     const stale = mine && st.ver !== mine[1];
     $('mStat').textContent = stale ? 'music engine is outdated: refresh the BK Music source in OBS' : st.blocked ? 'click the music source once' : (st.err ? st.err : '');
     if (stale) $('miniT').innerHTML = '<span style="color:#f9a825">Refresh the BK Music source (engine outdated)</span>';
-    $('mTitle').textContent = st.title || (empty ? 'Playlist is empty: use Discover or add tracks' : 'Paused');
-    $('mArtist').textContent = [st.artist, st.duration ? `${fmt(st.position)} / ${fmt(st.duration)}` : ''].filter(Boolean).join(' · ') || ' ';
+    $('mTitle').textContent = st.title || (empty ? 'Playlist is empty: use “Find music” or add a link' : 'Paused');
+    $('mArt').style.backgroundImage = st.img ? `url("${st.img}")` : '';
+    $('mArt').querySelector('.eq').style.visibility = st.img ? 'hidden' : '';
+    document.querySelector('.now').classList.toggle('live', !!st.playing);
+    $('mPos').textContent = fmt(st.position || 0); $('mDur').textContent = fmt(st.duration || 0);
+    $('mArtist').textContent = st.artist || st.credit || ' ';   // the times have their own row now
     $('mBar').style.width = st.duration ? (st.position / st.duration * 100) + '%' : '0';
     $('mToggle').textContent = st.playing ? '❚❚ Pause' : '▶ Play'; $('miniToggle').textContent = st.playing ? '❚❚' : '▶';
     if (!stale) $('miniT').innerHTML = st.title ? `${esc(st.title)} <span>· ${esc(st.artist || '')}</span>` : '<span>Nothing playing</span>';
@@ -263,6 +350,14 @@
     $('dPool').querySelectorAll('button').forEach(b => b.classList.toggle('on', (sp.cats || []).includes(b.dataset.v)));
     if (!st.hasKey) $('dSetup').open = true;
   }
+  /* click the progress bar to jump inside the track */
+  $('mSeek').onclick = e => {
+    const st = M.st; if (!st || !st.duration) return;
+    const r = e.currentTarget.getBoundingClientRect(), p = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    $('mBar').style.width = (p * 100) + '%';
+    mSend('seek', { value: p * st.duration });
+  };
+
   const toggle = () => mSend('toggle');
   $('mToggle').onclick = $('miniToggle').onclick = toggle; $('mNext').onclick = $('miniNext').onclick = () => mSend('next'); $('mPrev').onclick = $('miniPrev').onclick = () => mSend('prev');
   $('mMute').onclick = () => mSend('mute'); $('mShuffle').onclick = () => mSend('shuffle'); $('mAuto').onclick = () => mSend('auto');
@@ -271,12 +366,12 @@
   $('mcAdd').onclick = () => {
     const src = $('mcSrc').value.trim(); if (!/^https?:\/\//.test(src)) { $('mStat').textContent = 'paste a full https:// link'; return; }
     mSend('addCustom', { track: { title: $('mcTitle').value.trim(), artist: $('mcArtist').value.trim(), src } });
-    $('mcTitle').value = $('mcArtist').value = $('mcSrc').value = ''; setTimeout(() => mSend('playlist', { name: 'custom' }), 150);
+    $('mcTitle').value = $('mcArtist').value = $('mcSrc').value = ''; toast('Added to My links'); setTimeout(() => mSend('playlist', { name: 'custom' }), 150);
   };
   $('mCredit').onclick = () => {
     const st = M.st; if (!st) return;
     const lines = [st.libCredit, ...st.history.map(h => '♪ ' + h)].filter(Boolean).join('\n');
-    (navigator.clipboard ? navigator.clipboard.writeText(lines) : Promise.reject()).then(() => $('mStat').textContent = 'credits copied', () => prompt('Copy:', lines));
+    (navigator.clipboard ? navigator.clipboard.writeText(lines) : Promise.reject()).then(() => toast('Credits copied'), () => prompt('Copy:', lines));
   };
 
   /* ---------- discover ---------- */
@@ -287,7 +382,7 @@
   CATS.slice(1).forEach(([v, l]) => { const b = btn(l, () => { const st = M.st || { surprise: { enabled: false, cats: [] } }, set = new Set(st.surprise.cats || []); set.has(v) ? set.delete(v) : set.add(v); mSend('setSurprise', { enabled: st.surprise.enabled, cats: [...set] }); }); b.dataset.v = v; $('dPool').appendChild(b); });
   $('dAuto').onclick = () => { const st = M.st || { surprise: { enabled: false, cats: [] } }; mSend('setSurprise', { enabled: !st.surprise.enabled, cats: st.surprise.cats || [] }); };
   $('dKey').value = BKDiscover.key(); $('dKey').onchange = () => BKDiscover.setKey($('dKey').value);
-  $('dSafe').onclick = () => { D.safe = !D.safe; $('dSafe').classList.toggle('on', D.safe); };
+  $('dSafe').onclick = () => { D.safe = !D.safe; $('dSafe').classList.toggle('on', D.safe); $('dSafe').textContent = (D.safe ? '✓ ' : '') + 'Commercial-safe only'; };
   async function discover(opts = {}) {
     BKDiscover.setKey($('dKey').value);
     const sort = opts.sort || D.sort, cat = opts.cat != null ? opts.cat : D.cat;
@@ -299,14 +394,16 @@
       D.list.forEach((t, i) => {
         const d = document.createElement('div'); d.className = 'it';
         d.innerHTML = `<img src="${esc(t.img || '')}" alt="" onerror="this.style.visibility='hidden'"><div style="min-width:0"><div class="tt">${esc(t.title)}</div><small>${esc(t.artist)} · ${fmt(t.dur || 0)}<span class="lic ${t.nc ? '' : 'ok'}">${esc(t.lic || '?')}</span></small></div><button title="Save to My links">＋</button>`;
-        d.onclick = () => mSend('playList', { name: BKDiscover.label(cat, sort), tracks: D.list, start: i });
-        d.querySelector('button').onclick = ev => { ev.stopPropagation(); mSend('addCustom', { track: t }); ev.currentTarget.textContent = '✓'; $('dStat').textContent = 'saved to My links (tap the row to play)'; };
+        d.onclick = () => { mSend('playList', { name: BKDiscover.label(cat, sort), tracks: D.list, start: i }); toast('Playing: ' + t.title); };
+        d.querySelector('button').onclick = ev => { ev.stopPropagation(); mSend('addCustom', { track: t }); ev.currentTarget.textContent = '✓'; toast('Saved to My links'); };
         box.appendChild(d);
       });
     } catch (e) { $('dStat').textContent = e.message; }
   }
   $('dGo').onclick = () => discover();
   $('dSurprise').onclick = () => {
+    if (!BKDiscover.key()) { sub('find'); $('dSetup').open = true; toast('Add your Jamendo client ID first'); return; }
+    sub('find'); toast('Finding a fresh mix…');
     const p = BKDiscover.surprisePick(); D.cat = p.cat; D.sort = p.sort;
     [['dSort', SORTS.find(x => x[0] === p.sort)[1]], ['dCats', CATS.find(x => x[0] === p.cat)[1]]].forEach(([id, l]) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.textContent === l)));
     discover({ offset: p.offset }).then(() => { if (D.list.length) $('dRes').firstChild.click(); });
@@ -330,6 +427,17 @@
       $('miniT').innerHTML = '<span style="color:#f9a825">BK Music source not running</span>';
     } else w.hidden = true;
   }
+  /* keyboard shortcuts (ignored while typing) */
+  addEventListener('keydown', e => {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); toggle(); toast('Play / pause'); }
+    else if (k === 'arrowright') { mSend('next'); toast('Next track'); }
+    else if (k === 'arrowleft') { mSend('prev'); toast('Previous track'); }
+    else if (k === 'm') { mSend('mute'); toast('Mute'); }
+    else if (k === 's') { tab('sound'); $('dSurprise').click(); }
+  });
+
   mSend('hello');
   setInterval(() => { conn(); if (!M.st || Date.now() - M.seen > 4000) mSend('hello'); }, 2000); conn();
 </script>

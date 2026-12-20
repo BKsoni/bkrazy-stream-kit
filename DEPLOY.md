@@ -93,3 +93,9 @@ The default lives in `site/config.js` (`orientation: 'vertical' | 'horizontal' |
 **Look → Face cam side** flips the whole overlay in one click, so the cam, the player card and the quest card swap sides. A source URL can pin it per source with `?cam=left`.
 
 Horizontal live layouts: `arcade` (game full screen), `rail` (broadcast bars with a chat rail), `cinema` (framed stage), `duo` (cam and game side by side, for reactions and watch-alongs). Horizontal themes: **Arcade HUD**, **Vice Sunset**, **Studio** (the room artwork from the vertical scenes, rebuilt wide).
+
+### Control panel: Sound tab
+
+Music and Discover are one **Sound** tab. The now-playing card sits at the top (click the progress bar to jump inside a track), with transport and volume under it, then three views: **Playing** (the queue and “add a track by link”), **Find music** (Jamendo search, moods and categories) and **Per scene** (playlist and volume per OBS scene, plus auto-surprise).
+
+Keyboard shortcuts while the dock has focus: space play/pause, ← → tracks, M mute, S new mix.

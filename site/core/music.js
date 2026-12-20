@@ -107,6 +107,7 @@
       case 'toggle': (cur && !cur.paused) ? pause() : resume(); return;
       case 'next': next(1); return;
       case 'prev': next(-1); return;
+      case 'seek': if (cur && isFinite(cur.duration) && m.value >= 0) { try { cur.currentTime = Math.min(+m.value, cur.duration - 0.2); } catch (_) {} } break;
       case 'volume': prefs.volume = Math.max(0, Math.min(1, +m.value)); if (prefs.volume > 0) prefs.muted = false; save(); applyVolume(); break;
       case 'mute': prefs.muted = m.value == null ? !prefs.muted : !!m.value; save(); applyVolume(); break;
       case 'shuffle': prefs.shuffle = m.value == null ? !prefs.shuffle : !!m.value; save(); makeOrder(idx); break;
@@ -149,7 +150,7 @@
     return {
       engine: true, playing: !!(cur && !cur.paused && prefs.playing), blocked,
       playlist: prefs.playlist, playlists: Object.fromEntries(Object.entries(L).map(([k, v]) => [k, { name: v.name, tracks: v.tracks.map(t => ({ title: t.title, artist: t.artist, credit: t.credit })) }])),
-      index: idx, title: tr ? tr.title : '', artist: tr ? tr.artist : '', credit: tr ? tr.credit : '',
+      index: idx, title: tr ? tr.title : '', artist: tr ? tr.artist : '', credit: tr ? tr.credit : '', img: tr ? (tr.img || '') : '',
       volume: prefs.volume, muted: prefs.muted, shuffle: prefs.shuffle, auto: prefs.auto, scene,
       scenes: Object.fromEntries(['starting', 'live', 'brb', 'ending'].map(s => [s, presetFor(s)])),
       position: cur ? cur.currentTime : 0, duration: cur && isFinite(cur.duration) ? cur.duration : 0,
