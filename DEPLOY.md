@@ -79,3 +79,11 @@ Because they all share one origin, the control dock can drive every scene live.
 - Scenes check `version.json` every 60 s and reload when it changes. Turn off with `autoUpdate: false` in `config.js` or `&autoupdate=0` on a URL.
 - Don't stream-test a half-finished change on your live channel; open the PR's branch locally or merge during BRB.
 - A custom domain is optional: repo → Settings → Pages → Custom domain.
+
+## Horizontal (1920 × 1080) streaming
+
+The kit runs vertical (1080 × 1920) or horizontal (1920 × 1080). To switch, open the control dock, go to **Look → Screen orientation** and click **Horizontal** (or **Vertical**). Every scene reloads by itself.
+
+After switching, set each OBS browser source to the matching size (1920 × 1080 or 1080 × 1920). **Auto** follows the size of the source, so one set of sources can serve both.
+
+The default lives in `site/config.js` (`orientation: 'vertical' | 'horizontal' | 'auto'`). A `?orientation=h` (or `?o=v`) in a source URL overrides everything for that source only. Horizontal uses the **Arcade HUD** theme and two live layouts, `arcade` and `rail` (set `layoutHorizontal`); `?guides=1` prints exact OBS positions for the cam and game.

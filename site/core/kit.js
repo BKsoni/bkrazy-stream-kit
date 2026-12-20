@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const W = 1080, H = 1920;
+  let W = 1080, H = 1920;   // set from the orientation below
   const ROOT = (function () {
     const src = document.currentScript && document.currentScript.src;
     return src ? src.replace(/core\/kit\.js(\?.*)?$/, '') : '../';
@@ -32,6 +32,31 @@
   // widgets: ?show=goal,challenge&hide=band
   (params.get('show') || '').split(',').filter(Boolean).forEach(n => cfg.widgets[n] = true);
   (params.get('hide') || '').split(',').filter(Boolean).forEach(n => cfg.widgets[n] = false);
+  /* ---------- orientation: vertical 1080x1920 or horizontal 1920x1080 ----------
+     Who wins:  ?orientation= in the URL  >  the switch in the control panel (stored in this browser)  >  config.js.
+     'auto' follows the shape of the OBS source. The page re-reads this on every load, so a switch = a reload. */
+  const normO = v => { v = String(v || '').toLowerCase(); return /^(h|land)/.test(v) ? 'h' : /^(v|port)/.test(v) ? 'v' : /^a/.test(v) ? 'auto' : null; };
+  const storedO = () => { try { return localStorage.getItem('bk-orient'); } catch (_) { return null; } };
+  const ORIENT = (function () {
+    let o = normO(params.get('orientation') || params.get('o')) || normO(storedO()) || normO(base.orientation) || 'v';
+    if (o === 'auto') o = innerWidth > innerHeight ? 'h' : 'v';
+    return o;
+  })();
+  if (ORIENT === 'h') { W = 1920; H = 1080; }
+  document.documentElement.dataset.orient = ORIENT;
+  if (ORIENT === 'h') {
+    // the horizontal look has its own layouts, theme and character art; the rest of the kit reads cfg as usual
+    if (base.layoutsHorizontal) cfg.layouts = base.layoutsHorizontal;
+    cfg.layout = params.get('layout') || base.layoutHorizontal || Object.keys(cfg.layouts)[0];
+    if (!params.get('theme')) cfg.theme = base.themeHorizontal || 'arcade';
+    if (!params.get('avatar') && base.avatarHorizontal) cfg.avatar = base.avatarHorizontal;
+  }
+  function setOrientation(v) {   // 'h' | 'v' | 'auto' | anything else = back to config.js
+    const o = normO(v);
+    try { o ? localStorage.setItem('bk-orient', o) : localStorage.removeItem('bk-orient'); } catch (_) {}
+    send({ type: 'orientation', value: o });
+  }
+
   const flags = {
     guides: params.has('guides'),
     preview: params.has('preview'),      // fake cam/game placeholders in live scene
@@ -130,7 +155,13 @@
     sceneCtx && sceneCtx.onTheme && sceneCtx.onTheme(theme);
   }
 
-  async function setTheme(name) { const t = await loadTheme(name); applyTheme(t); }
+  async function setTheme(name) {
+    let t = await loadTheme(name);
+    // themes opt in to horizontal with `horizontal: true`; others fall back so a scene is never half-drawn
+    if (ORIENT === 'h' && !t.horizontal) t = await loadTheme('arcade');
+    else if (ORIENT === 'v' && t.vertical === false) t = await loadTheme('core');
+    applyTheme(t);
+  }
 
   /* ---------- copy: theme text with per-scene fallbacks ---------- */
   const DEFAULT_COPY = {
@@ -251,14 +282,17 @@
     if (!el) return;
     el.classList.add('bk-avatar');
     if (cfg.avatar === 'none' || cfg.avatar === '0') { el.style.display = 'none'; return; }
-    const src = /^(https?:|data:|\/)/.test(cfg.avatar || '') ? cfg.avatar : ROOT + (cfg.avatar || '') + VQ;
+    // a horizontal theme can pose the character differently per scene (theme.avatar = { starting, brb, ending })
+    const per = ORIENT === 'h' && !params.get('avatar') && current && current.avatar && sceneCtx && current.avatar[sceneCtx.scene];
+    const file = per || cfg.avatar || '';
+    const src = /^(https?:|data:|\/)/.test(file) ? file : ROOT + file + VQ;
     const img = new Image();
     img.className = 'bk-avatar-img';
     img.alt = cfg.channel || 'avatar';
     img.onload = () => { el.innerHTML = ''; el.appendChild(img); el.dataset.kind = 'image'; };
     img.onerror = () => { el.innerHTML = avatarPlaceholder(); el.dataset.kind = 'placeholder'; };
     el.innerHTML = avatarPlaceholder(); el.dataset.kind = 'placeholder';
-    if (cfg.avatar) img.src = src;
+    if (file) img.src = src;
   }
 
   /* ---------- countdown ---------- */
@@ -344,17 +378,19 @@
     fitStage();
     if (!$('link[rel~="icon"]')) document.head.appendChild(h('link', { rel: 'icon', href: ROOT + 'assets/brand/logo-192.png' + VQ }));
     on(msg => { if (msg.type === 'theme' && msg.name) setTheme(msg.name); });
+    on(msg => { if (msg.type === 'orientation') location.reload(); });   // control panel switched vertical <-> horizontal
     await setTheme(cfg.theme);
     ctx.ready && ctx.ready();
     nowPlaying(); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
     // heartbeat: lets the control panel show which OBS sources it can actually reach
-    const hb = () => send({ type: 'hb', scene: ctx.scene }, true); hb(); setInterval(hb, 4000);
+    const hb = () => send({ type: 'hb', scene: ctx.scene, orient: ORIENT }, true); hb(); setInterval(hb, 4000);
     autoUpdate();
     requestAnimationFrame(() => root.classList.add('bk-in'));
   }
 
   window.BK = {
-    W, H, ROOT, VQ, cfg, flags, $, h, esc, pad,
+    get W() { return W; }, get H() { return H; }, orient: ORIENT, setOrientation,
+    ROOT, VQ, cfg, flags, $, h, esc, pad,
     boot, on, send, registerTheme, setTheme, copy,
     logoMark, wordmark, icon, handlesHTML, mountAvatar, avatarPlaceholder, countdown,
     get theme() { return current; },

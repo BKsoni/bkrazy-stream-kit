@@ -33,6 +33,10 @@ html.bk-windowed[data-scene="live"]:not(.bk-preview) body { background: #1a1a1f;
 html.bk-preview body { background: #121216; }
 
 #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 0 0; }
+html[data-orient="h"] #stage { width: 1920px; height: 1080px; }
+.h-only { display: none; }
+html[data-orient="h"] .h-only { display: block; }
+html[data-orient="h"] .v-only { display: none !important; }
 .layer { position: absolute; inset: 0; }
 #bg { z-index: 0; overflow: hidden; background: linear-gradient(180deg, var(--bg-1), var(--bg-2)); }
 [data-scene="live"] #bg { display: none; }

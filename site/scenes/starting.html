@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BKRazy · Starting Soon</title>
 <link rel="stylesheet" href="../core/kit.css">
+<link rel="stylesheet" href="../core/kit-h.css">
 <script src="../config.js"></script>
 <script src="../core/kit.js"></script>
 </head>
@@ -21,13 +22,15 @@
       <div class="sc-panel">
         <div class="sc-sub"><span class="sc-sub-label" id="sub"></span><span class="sc-count" id="count">05:00</span></div>
         <div class="sc-bar"><i id="bar"></i></div>
+        <div class="sc-pct h-only" id="pct"></div>
+        <div class="sc-tip h-only" id="tip"></div>
       </div>
     </div>
     <div class="sc-bottom" id="handles"></div>
   </div>
 </div>
 <script>
-  const { $, copy } = BK;
+  const { $, copy, cfg } = BK;
   const lines = t => String(t).split('\n').map(l => `<span class="ln"><span>${BK.esc(l)}</span></span>`).join('');
   let total = null;
   BK.boot({
@@ -36,10 +39,15 @@
       $('#wm').innerHTML = BK.wordmark();
       $('#handles').innerHTML = BK.handlesHTML();
       BK.mountAvatar($('#avatar'));
+      const tips = cfg.tips || []; let ti = 0;
+      const showTip = () => { if (tips.length) $('#tip').textContent = tips[ti++ % tips.length]; };
+      showTip(); if (tips.length > 1) setInterval(showTip, 5000 / (cfg.animSpeed || 1));
       BK.countdown(({ ms, text, done }) => {
         if (total === null || ms > total) total = ms || 1;
         $('#count').textContent = done ? 'Any sec' : text;
         $('#bar').style.transform = `scaleX(${total ? ms / total : 0})`;
+        const p = total ? 1 - ms / total : 1; $('#bar').parentElement.style.setProperty('--p', p);
+        $('#pct').textContent = done ? 'READY  ·  100%' : `LOADING  ·  ${Math.floor(p * 100)}%`;
         $('#status').textContent = done ? 'Going live' : 'Starting soon';
       });
     },

@@ -124,6 +124,8 @@
 
 <!-- ============ LOOK ============ -->
 <div class="pane" data-pane="look">
+  <h2>Screen orientation</h2><div class="row" id="orient"></div>
+  <p class="note" id="orientNote"></p>
   <h2>Theme (all scenes)</h2><div class="row" id="themes"></div>
   <h2>Live layout</h2><div class="row" id="layouts"></div>
   <p class="note" style="margin-top:14px">Add this page in OBS: <b>Docks → Custom Browser Docks</b>, using the same base URL as your browser sources.</p>
@@ -148,9 +150,23 @@
   tab((() => { try { return localStorage.getItem('bk-ctl-tab'); } catch (_) {} })() || 'music');
 
   /* ---------- look + live ---------- */
-  ['sunset', 'tactical', 'core'].forEach(t => $('themes').appendChild(btn(t, b => { exclusive($('themes'), b); send({ type: 'theme', name: t }); }, t === cfg.theme)));
+  /* orientation: one click switches every OBS scene between vertical 1080x1920 and horizontal 1920x1080 */
+  const normO = v => { v = String(v || '').toLowerCase(); return /^(h|land)/.test(v) ? 'h' : /^(v|port)/.test(v) ? 'v' : /^a/.test(v) ? 'auto' : null; };
+  const rawO = () => { try { return normO(localStorage.getItem('bk-orient')); } catch (_) { return null; } };
+  const modeO = rawO() || normO(cfg.orientation) || 'v';
+  let seenO = null;                                   // what the scenes report (needed when the mode is "auto")
+  const effO = () => modeO === 'auto' ? (seenO || 'v') : modeO;
+  const setO = v => { try { localStorage.setItem('bk-orient', v); } catch (_) {} send({ type: 'orientation', value: v }); $('orientNote').textContent = 'Switching… scenes reload by themselves.'; setTimeout(() => location.reload(), 500); };
+  [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080'], ['auto', 'Auto (follow source)']].forEach(([k, l]) => $('orient').appendChild(btn(l, () => setO(k), k === modeO)));
+  $('orientNote').innerHTML = 'After switching, set each OBS browser source to the same size (<b>1080×1920</b> or <b>1920×1080</b>). “Auto” follows the size of the source, so one set of sources can serve both.';
+  const lists = () => {
+    const h = effO() === 'h', themes = h ? ['arcade'] : ['sunset', 'tactical', 'core'], layouts = h ? (cfg.layoutsHorizontal || {}) : cfg.layouts, cur = h ? cfg.layoutHorizontal : cfg.layout;
+    $('themes').innerHTML = $('layouts').innerHTML = '';
+    themes.forEach(t => $('themes').appendChild(btn(t, b => { exclusive($('themes'), b); send({ type: 'theme', name: t }); }, t === (h ? cfg.themeHorizontal || 'arcade' : cfg.theme))));
+    Object.keys(layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); send({ type: 'layout', name: l }); }, l === cur)));
+  };
+  lists();
   Object.keys(cfg.widgets).forEach(w => $('widgets').appendChild(btn(w, b => { b.classList.toggle('on'); send({ type: 'widget', name: w, on: b.classList.contains('on') }); }, cfg.widgets[w])));
-  Object.keys(cfg.layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); send({ type: 'layout', name: l }); }, l === cfg.layout)));
   $('send').onclick = () => send({ type: 'alert', kind: $('aKind').value, user: $('aUser').value, amount: $('aAmt').value, text: $('aMsg').value });
   $('cText').value = cfg.challenge.text;
   $('cShow').onclick = () => send({ type: 'challenge', text: $('cText').value, on: true });
@@ -174,7 +190,7 @@
   const M = { st: null, seen: 0 };
   const mSend = (action, extra) => send(Object.assign({ type: 'music', action, _id: Date.now() + '-' + Math.random().toString(36).slice(2) }, extra), true);
   const HB = {}, T0 = Date.now();
-  const onBus = m => { if (!m) return; if (m.type === 'hb') HB[m.scene] = Date.now(); else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
+  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.orient && m.scene !== 'music' && m.orient !== seenO) { seenO = m.orient; if (modeO === 'auto') lists(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
   addEventListener('storage', e => { if (e.key === 'bkrazy-kit' && e.newValue) { try { onBus(JSON.parse(e.newValue).msg); } catch (_) {} } });
   if (bc) bc.onmessage = e => onBus(e.data);
   const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

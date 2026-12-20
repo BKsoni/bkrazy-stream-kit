@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BKRazy · Stream Ended</title>
 <link rel="stylesheet" href="../core/kit.css">
+<link rel="stylesheet" href="../core/kit-h.css">
 <script src="../config.js"></script>
 <script src="../core/kit.js"></script>
 <style>
@@ -32,6 +33,7 @@
       <div class="sc-kicker" id="kicker"></div>
       <h1 class="sc-title" id="title"></h1>
       <div class="end-next sc-extra"><small id="sub"></small><strong id="next"></strong></div>
+      <div class="end-cont h-only"><span>CONTINUE?</span><b id="cont">9</b></div>
     </div>
     <div class="end-cta"><span class="bell" id="bell"></span>Subscribe &amp; ring the bell</div>
     <div class="sc-bottom" id="handles"></div>
@@ -48,6 +50,7 @@
       $('#bell').innerHTML = BK.icon('bell');
       $('#next').textContent = cfg.nextStream || '';
       BK.mountAvatar($('#avatar'));
+      let c = 9; setInterval(() => { c = (c + 9) % 10; $('#cont').textContent = c; }, 1000);
     },
     onTheme() {
       $('#kicker').textContent = copy('ending', 'kicker');
