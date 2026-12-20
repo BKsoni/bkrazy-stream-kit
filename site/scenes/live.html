@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BKRazy · Live Overlay</title>
 <link rel="stylesheet" href="../core/kit.css">
+<link rel="stylesheet" href="../core/kit-h.css">
 <script src="../config.js"></script>
 <script src="../core/kit.js"></script>
 <script src="../core/goal.js"></script>
@@ -28,6 +29,7 @@
       <div class="lv-brackets" data-w="brackets"><i></i><i></i><i></i><i></i></div>
       <div class="lv-identity" data-w="identity"><span id="mark"></span><b id="chan"></b></div>
       <div class="lv-live bk-chip" data-w="live"><i class="bk-dot"></i>Live<span class="lv-uptime" id="uptime">00:00:00</span></div>
+      <div class="hd-camtag h-only"><i></i><span id="hdCamTag">PLAYER 1</span></div>
     </div>
 
     <div class="lv-seam" id="seam" data-w="seam"></div>
@@ -40,7 +42,20 @@
       <div class="lv-alerts" id="alerts"></div>
     </div>
 
+    <!-- HORIZONTAL HUD (only visible when the page runs 1920x1080) -->
+    <div class="hd-player h-only" id="hdPlayer" data-w="identity">
+      <div class="hd-badge"><span class="hd-badge-in" id="hdMark"></span><b class="hd-lv" id="hdLv">LV 1</b></div>
+      <div class="hd-body">
+        <div class="hd-line1"><b class="hd-name" id="hdName"></b><span class="hd-status" data-w="live"><i class="bk-dot"></i>ONLINE<em id="hdUp">00:00:00</em></span></div>
+        <div class="hd-sub" id="hdSub"></div>
+        <div class="hd-xp" data-w="goal"><span class="hd-xp-label" id="hdXpLabel">XP</span><span class="hd-xp-track"><i id="hdXpBar"></i></span><span class="hd-xp-num" id="hdXpNum"></span></div>
+      </div>
+    </div>
+
+    <div class="hd-chat" id="hdChat"><b>▶ LIVE CHAT</b></div>
+
     <div class="lv-band" id="band">
+      <ul class="hd-slots h-only" id="slots" data-w="band"></ul>
       <div class="lv-band-row" data-w="band"><div class="lv-rot" id="rot"></div></div>
       <div class="lv-goal" data-w="goal"><span class="lv-goal-label" id="goalLabel"></span><span class="lv-goal-track"><i id="goalBar"></i></span><span class="lv-goal-num" id="goalNum"></span></div>
     </div>
@@ -60,15 +75,32 @@
     const { cam, game } = layout;
     place($('#cam'), cam); place($('#game'), game);
     place($('#phCam'), cam); place($('#phGame'), game);
-    $('#seam').style.top = (cam.y + cam.h) + 'px';
-    $('#seamShadow').style.top = (cam.y + cam.h) + 'px';
-    // band = whatever is left below the game (hidden if < 90px)
-    const top = game.y + game.h, hgt = 1920 - top;
-    Object.assign($('#band').style, { top: top + 'px', height: hgt + 'px' });
-    $('#band').dataset.room = hgt >= 90 ? '1' : '0';
-    $('#challenge').style.top = '36px';
-    $('#alerts').style.top = '36px';
+    document.documentElement.dataset.layout = name in cfg.layouts ? name : Object.keys(cfg.layouts)[0];
+    if (BK.orient === 'h') hudLayout(layout);
+    else {
+      $('#seam').style.top = (cam.y + cam.h) + 'px';
+      $('#seamShadow').style.top = (cam.y + cam.h) + 'px';
+      // band = whatever is left below the game (hidden if < 90px)
+      const top = game.y + game.h, hgt = 1920 - top;
+      Object.assign($('#band').style, { top: top + 'px', height: hgt + 'px' });
+      $('#band').dataset.room = hgt >= 90 ? '1' : '0';
+      $('#challenge').style.top = '36px';
+      $('#alerts').style.top = '36px';
+    }
     applyWidgets(); drawGuides();
+  }
+
+  /* horizontal: every HUD piece is placed on the 1920x1080 canvas from layout.hud */
+  function hudLayout(l) {
+    const hd = l.hud || {};
+    const at = (el, r) => { if (!r) return; el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; if (r.w) el.style.width = r.w + 'px'; };
+    $('#fg').append($('#challenge'), $('#alerts'));      // out of the game region so they use canvas coordinates
+    at($('#hdPlayer'), hd.player); at($('#challenge'), hd.quest); at($('#alerts'), hd.alerts);
+    Object.assign($('#band').style, { left: hd.band.x + 'px', top: hd.band.y + 'px', width: hd.band.w + 'px', height: 'auto' });
+    $('#band').dataset.room = '1';
+    const c = $('#hdChat'); if (l.chat) Object.assign(c.style, { left: l.chat.x + 'px', top: l.chat.y + 'px', width: l.chat.w + 'px', height: l.chat.h + 'px' });
+    let st = $('#hudStyle'); if (!st) { st = h('style', { id: 'hudStyle' }); document.head.appendChild(st); }
+    st.textContent = hd.np ? `.bk-np{left:${hd.np.x}px !important;top:${hd.np.y}px !important}` : '';
   }
 
   function applyWidgets() {
@@ -89,6 +121,7 @@
     };
     box(layout.cam, 'FACECAM', '#00e5ff', 'Bounding type: Scale to outer bounds<br>Crop to bounding box: ON');
     box(layout.game, 'GAMEPLAY', '#ffd23f', 'Bounding type: Scale to outer bounds<br>Crop to bounding box: ON');
+    if (BK.orient === 'h') { if (layout.chat) box(layout.chat, 'CHAT (optional)', '#ff4fa3', 'Add a YouTube live-chat browser source here'); return; }
     const top = layout.game.y + layout.game.h;
     if (1920 - top > 0) box({ x: 0, y: top, w: 1080, h: 1920 - top }, 'BAND · overlay only', '#ff4fa3', 'Leave empty — overlay draws here');
   }
@@ -97,7 +130,7 @@
   function buildRotator() {
     const rot = $('#rot'); rot.innerHTML = '';
     const items = [
-      ...(cfg.handles || []).map(s => `${BK.icon(s.icon)}<span>${esc(s.text)}</span>`),
+      ...(BK.orient === 'h' ? [] : (cfg.handles || [])).map(s => `${BK.icon(s.icon)}<span>${esc(s.text)}</span>`),   // horizontal shows handles as hotbar slots
       ...BKGoal.subs().map(x => `${BK.icon('star')}<span>${x.name ? 'Thanks for subscribing, <b>' + esc(x.name) + '</b>' : 'Thanks to our newest subscriber'}</span>`),
       `${BK.icon('heart')}<span>Enjoying the stream? Drop a like</span>`,
     ].map(html => { const d = h('div', {}, html); rot.appendChild(d); return d; });
@@ -112,6 +145,12 @@
     $('#goalNum').textContent = `${cfg.goal.current} / ${cfg.goal.target}`;
     $('#goalBar').style.width = Math.min(100, cfg.goal.current / cfg.goal.target * 100) + '%';
     $('.lv-goal').classList.toggle('is-live', !!cfg.goal.live);
+    // horizontal HUD: the goal is an XP bar and the level goes up with every step
+    const pct = Math.min(100, cfg.goal.current / cfg.goal.target * 100);
+    $('#hdXpBar').style.width = pct + '%';
+    $('#hdXpNum').textContent = `${cfg.goal.current} / ${cfg.goal.target}`;
+    $('#hdXpLabel').textContent = cfg.goal.live ? '● XP' : 'XP';
+    $('#hdLv').textContent = 'LV ' + (Math.floor(cfg.goal.current / (+BKGoal.prefs().step || 500)) + 1);
   }
   function setChallenge(c) {
     Object.assign(cfg.challenge, c || {});
@@ -121,12 +160,12 @@
 
   /* ---------- alerts (queued) ---------- */
   const KINDS = {
-    subscribe: { icon: 'heart', label: 'New subscriber', main: u => `<em>${u}</em> just subscribed` },
-    follow:    { icon: 'heart', label: 'New follower', main: u => `<em>${u}</em> just followed` },
-    sub:       { icon: 'star',  label: 'New member',   main: u => `<em>${u}</em> joined the crew` },
-    superchat: { icon: 'bolt',  label: 'Super Chat',   main: (u, a) => `<em>${u}</em> sent ${a || ''}` },
-    raid:      { icon: 'users', label: 'Raid',         main: (u, a) => `<em>${u}</em> is raiding with ${a || 'the squad'}` },
-    challenge: { icon: 'target',label: "Chat's challenge", main: (u) => u },
+    subscribe: { icon: 'heart', label: 'New subscriber', h: 'New player joined', main: u => `<em>${u}</em> just subscribed` },
+    follow:    { icon: 'heart', label: 'New follower', h: 'New follower', main: u => `<em>${u}</em> just followed` },
+    sub:       { icon: 'star',  label: 'New member',   h: 'Member unlocked', main: u => `<em>${u}</em> joined the crew` },
+    superchat: { icon: 'bolt',  label: 'Super Chat',   h: 'Super loot', main: (u, a) => `<em>${u}</em> sent ${a || ''}` },
+    raid:      { icon: 'users', label: 'Raid',         h: 'Raid incoming', main: (u, a) => `<em>${u}</em> is raiding with ${a || 'the squad'}` },
+    challenge: { icon: 'target',label: "Chat's challenge", h: 'Quest update', main: (u) => u },
   };
   const queue = []; let busy = false;
   function alert(a) { queue.push(a); if (!busy) next(); }
@@ -137,7 +176,7 @@
     const dur = (a.duration || 6000) / S;
     const el = h('div', { class: 'lv-alert' },
       `<span class="lv-alert-ico">${BK.icon(k.icon)}</span>
-       <div><div class="lv-alert-kind">${esc(a.label || k.label)}</div>
+       <div><div class="lv-alert-top h-only">Achievement unlocked</div><div class="lv-alert-kind">${esc(a.label || (BK.orient === 'h' && k.h) || k.label)}</div>
        <div class="lv-alert-main">${k.main(esc(a.user || 'Someone'), esc(a.amount || ''))}</div>
        ${a.text ? `<div class="lv-alert-msg">${esc(a.text)}</div>` : ''}</div>
        <i class="lv-alert-timer"></i>`);
@@ -168,10 +207,15 @@
     ready() {
       $('#mark').innerHTML = cfg.brandAvatar ? `<img class="lv-id-av" src="${BK.ROOT + cfg.brandAvatar + BK.VQ}" alt="">` : BK.logoMark(44);
       $('#chan').textContent = cfg.channel;
+      // horizontal HUD text + slots
+      $('#hdMark').innerHTML = cfg.brandAvatar ? `<img src="${BK.ROOT + cfg.brandAvatar + BK.VQ}" alt="">` : BK.logoMark(70);
+      $('#hdName').textContent = cfg.channel;
+      $('#hdSub').textContent = `PLAYER 1  ·  ${String(cfg.channel || 'BKRAZY').toUpperCase()}.EXE`;
+      $('#slots').innerHTML = (cfg.handles || []).slice(0, 4).map((s, i) => `<li><kbd>${i + 1}</kbd>${BK.icon(s.icon)}<span>${esc(s.text)}</span></li>`).join('');
       applyLayout(cfg.layout);
       buildRotator(); setGoal(); setChallenge();
       const t0 = Date.now();
-      const up = () => { const s = (Date.now() - t0) / 1000; $('#uptime').textContent = `${BK.pad(s / 3600)}:${BK.pad(s % 3600 / 60)}:${BK.pad(s % 60)}`; };
+      const up = () => { const s = (Date.now() - t0) / 1000; $('#hdUp').textContent = $('#uptime').textContent = `${BK.pad(s / 3600)}:${BK.pad(s % 3600 / 60)}:${BK.pad(s % 60)}`; };
       up(); setInterval(up, 1000);
       if (new URLSearchParams(location.search).has('demo')) {
         setTimeout(() => alert({ kind: 'follow', user: 'NeonDrifter' }), 1200);

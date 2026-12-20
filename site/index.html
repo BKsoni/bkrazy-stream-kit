@@ -23,6 +23,9 @@
   .card { background: #151518; border: 1px solid #25252b; border-radius: 18px; overflow: hidden; }
   .frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: #000; }
   .frame iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .h .grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+  .h .frame { aspect-ratio: 16 / 9; }
+  .h .frame iframe { width: 1920px; height: 1080px; }
   .meta { padding: 12px 14px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .meta strong { font-size: 16px; }
   .meta small { display: block; color: #8d8a83; font-size: 12px; }
@@ -45,9 +48,10 @@
 <body>
 <header>
   <h1>BKRazy<br><span>Stream Kit</span></h1>
-  <p>Four vertical 1080×1920 scenes built on one engine. Switch themes below; each tile opens as a standalone page you can paste into OBS as a Browser Source.</p>
+  <p>Four scenes built on one engine, vertical 1080×1920 or horizontal 1920×1080. Switch themes below; each tile opens as a standalone page you can paste into OBS as a Browser Source.</p>
 </header>
 <div class="bar" id="urls" style="flex-wrap:wrap"><b>OBS URLs</b></div>
+<div class="bar" id="orient"><b>Orientation</b></div>
 <div class="bar" id="themes"><b>Theme</b></div>
 <div class="grid" id="grid"></div>
 <footer>
@@ -63,26 +67,34 @@
     { id: 'ending', name: 'Stream Ended', note: 'Next stream · subscribe CTA' },
   ];
   const THEMES = { sunset: 'Sunset City', tactical: 'Tactical', core: 'BKRazy Core' };
-  let theme = new URLSearchParams(location.search).get('theme') || 'sunset';
+  const Q = new URLSearchParams(location.search);
+  let theme = Q.get('theme') || 'sunset', orient = /^h|^l/i.test(Q.get('o') || Q.get('orientation') || '') ? 'h' : 'v';
   const bar = document.getElementById('themes'), grid = document.getElementById('grid');
   Object.entries(THEMES).forEach(([k, v]) => {
     const b = document.createElement('button'); b.className = 'pill'; b.textContent = v; b.dataset.k = k;
     b.onclick = () => { theme = k; render(); }; bar.appendChild(b);
   });
+  [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080']].forEach(([k, l]) => {
+    const b = document.createElement('button'); b.className = 'pill'; b.textContent = l; b.dataset.o = k;
+    b.onclick = () => { orient = k; render(); }; document.getElementById('orient').appendChild(b);
+  });
   function render() {
+    document.body.classList.toggle('h', orient === 'h');
+    document.getElementById('orient').querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.o === orient));
+    bar.style.display = orient === 'h' ? 'none' : '';          // themes are for vertical; horizontal uses the Arcade HUD
     bar.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.k === theme));
     grid.innerHTML = '';
     SCENES.forEach(s => {
-      const url = `scenes/${s.id}.html?theme=${theme}${s.q ? '&' + s.q : ''}`;
+      const url = `scenes/${s.id}.html?${orient === 'h' ? 'o=h' : 'theme=' + theme}${s.q ? '&' + s.q : ''}`;
       const card = document.createElement('div'); card.className = 'card';
       card.innerHTML = `<div class="frame"><iframe src="${url}" loading="lazy" title="${s.name}"></iframe></div>
         <div class="meta"><div><strong>${s.name}</strong><small>${s.note}</small></div><a href="${url}" target="_blank">Open</a></div>`;
       grid.appendChild(card);
     });
-    document.getElementById('guides').href = `scenes/live.html?theme=${theme}&guides=1&preview=1`;
+    document.getElementById('guides').href = `scenes/live.html?${orient === 'h' ? 'o=h' : 'theme=' + theme}&guides=1&preview=1`;
     fit();
   }
-  function fit() { document.querySelectorAll('.frame').forEach(f => { f.firstElementChild.style.transform = `scale(${f.clientWidth / 1080})`; }); }
+  function fit() { document.querySelectorAll('.frame').forEach(f => { f.firstElementChild.style.transform = `scale(${f.clientWidth / (orient === 'h' ? 1920 : 1080)})`; }); }
   addEventListener('resize', fit);
   /* one base URL for everything in OBS: copy-ready links */
   (function () {

@@ -8,8 +8,18 @@ window.BK_CONFIG = {
   channel: 'BKrazy',
   tagline: 'Gaming · Live',
 
-  /* Default theme folder name in /themes  (sunset | tactical | core | your-own) */
+  /* ---------------- ORIENTATION ----------------
+     'vertical'   = 1080 × 1920 (Shorts / vertical live)
+     'horizontal' = 1920 × 1080 (regular landscape live)
+     'auto'       = follows the shape of the OBS source
+     The control panel (Look tab) has a one-click switch that overrides this for the OBS it runs in.
+     In OBS, set the browser-source size to match: 1080×1920 or 1920×1080. */
+  orientation: 'vertical',
+
+  /* Default theme folder name in /themes  (sunset | tactical | core | your-own) — vertical only */
   theme: 'core',
+  /* Horizontal look: the gamified HUD theme. */
+  themeHorizontal: 'arcade',
 
   /* Social handles. icon: youtube | instagram | x | twitch | discord | kick */
   handles: [
@@ -60,6 +70,33 @@ window.BK_CONFIG = {
     /* gameplay first — shorter cam, tall cropped gameplay */
     gamefirst: { cam: { x: 0, y: 0,    w: 1080, h: 600 },  game: { x: 0, y: 600,  w: 1080, h: 1170 } },
   },
+
+  /* ---------------- HORIZONTAL LIVE LAYOUT (1920 × 1080) ----------------
+     cam / game = where the OBS sources go; hud = where the overlay pieces sit. Open live.html?o=h&guides=1 for exact numbers.
+       arcade — gameplay fills the screen, HUD floats on top, cam in a bottom-right dock
+       rail   — esports broadcast: top bar, 16:9 game, right rail with cam + quest, bottom ticker bar  */
+  layoutHorizontal: 'arcade',
+  layoutsHorizontal: {
+    arcade: {
+      cam:  { x: 1408, y: 660, w: 480, h: 270 },
+      game: { x: 0, y: 0, w: 1920, h: 1080 },
+      hud:  { player: { x: 32, y: 28 }, quest: { x: 32, y: 188, w: 520 }, np: { x: 790, y: 28 }, alerts: { x: 560, y: 132, w: 800 }, band: { x: 1408, y: 944, w: 480 } },
+    },
+    rail: {
+      cam:  { x: 1440, y: 0, w: 480, h: 270 },
+      game: { x: 0, y: 135, w: 1440, h: 810 },
+      chat: { x: 1464, y: 470, w: 432, h: 578 },     // reserved for a YouTube-chat browser source (optional)
+      hud:  { player: { x: 28, y: 8, w: 1000 }, quest: { x: 1464, y: 294, w: 432 }, np: { x: 1060, y: 36 }, alerts: { x: 320, y: 160, w: 800 }, band: { x: 28, y: 990, w: 1384 } },
+    },
+  },
+  /* Horizontal character art (3D set). Scenes can pose it differently: see themes/arcade/theme.js */
+  avatarHorizontal: 'assets/brand/char3d-controller.png',
+  /* Starting-scene tips (horizontal) */
+  tips: [
+    'Like the stream  =  +10 XP',
+    'Chat picks the next challenge  -  drop your idea',
+    'Subscribe to level up the channel',
+  ],
 
   /* Live overlay widgets — true = visible on load. Toggle live from control.html */
   widgets: {
