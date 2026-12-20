@@ -66,16 +66,18 @@
   const { $, h, esc, cfg, flags } = BK;
   const S = cfg.animSpeed || 1;
   const widgets = Object.assign({}, cfg.widgets);
-  let layout;
+  let layout, layoutName, camSide = BK.camSide;
 
   /* ---------- layout ---------- */
   function place(el, r) { Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); }
   function applyLayout(name) {
-    layout = cfg.layouts[name] || cfg.layouts.split || Object.values(cfg.layouts)[0];
+    layoutName = cfg.layouts[name] ? name : Object.keys(cfg.layouts)[0];
+    layout = mirror(cfg.layouts[layoutName] || cfg.layouts.split || Object.values(cfg.layouts)[0]);
     const { cam, game } = layout;
     place($('#cam'), cam); place($('#game'), game);
     place($('#phCam'), cam); place($('#phGame'), game);
-    document.documentElement.dataset.layout = name in cfg.layouts ? name : Object.keys(cfg.layouts)[0];
+    document.documentElement.dataset.layout = layoutName;
+    document.documentElement.dataset.camside = camSide;
     if (BK.orient === 'h') hudLayout(layout);
     else {
       $('#seam').style.top = (cam.y + cam.h) + 'px';
@@ -88,6 +90,15 @@
       $('#alerts').style.top = '36px';
     }
     applyWidgets(); drawGuides();
+  }
+
+  /* cam on the left = the same layout flipped across the middle of the 1920 canvas */
+  function mirror(l) {
+    if (BK.orient !== 'h' || camSide !== 'left') return l;
+    const f = r => r ? Object.assign({}, r, { x: 1920 - r.x - r.w }) : r;
+    const out = Object.assign({}, l, { cam: f(l.cam), game: f(l.game), chat: f(l.chat), hud: {} });
+    Object.keys(l.hud || {}).forEach(k => out.hud[k] = f(l.hud[k]));
+    return out;
   }
 
   /* horizontal: every HUD piece is placed on the 1920x1080 canvas from layout.hud */
@@ -194,6 +205,7 @@
     if (msg.type === 'alert') alert(msg);
     if (msg.type === 'widget') { widgets[msg.name] = !!msg.on; applyWidgets(); }
     if (msg.type === 'layout') applyLayout(msg.name);
+    if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }
     if (msg.type === 'goal') setGoal(msg);
     if (msg.type === 'subs') buildRotator();
     if (msg.type === 'challenge') { setChallenge(msg); if (msg.on != null) { widgets.challenge = !!msg.on; applyWidgets(); } }

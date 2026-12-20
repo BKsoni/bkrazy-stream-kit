@@ -16,7 +16,7 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
-2. Keep both canvases exact: 1080x1920 (vertical, the default) and 1920x1080 (horizontal, `config.orientation` or the control panel switch). The live scene must stay transparent in both (it sits over the game and face cam). Horizontal-only CSS lives in `site/core/kit-h.css` under `html[data-orient="h"]`; the horizontal look is the `arcade` theme.
+2. Keep both canvases exact: 1080x1920 (vertical, the default) and 1920x1080 (horizontal, `config.orientation` or the control panel switch). The live scene must stay transparent in both (it sits over the game and face cam). Horizontal-only CSS lives in `site/core/kit-h.css` under `html[data-orient="h"]`; horizontal themes (`arcade`, `vice`, `studio`) set `horizontal: true` and are skipped in vertical. `[data-camside="left"]` mirrors the live HUD: the rects are flipped in `scenes/live.html`, so new HUD pieces need a width in `layoutsHorizontal.<name>.hud` to mirror correctly.
 3. Keep each asset under 15 MB; prefer JPG/WebP and short MP4 loops.
 4. Do not commit secrets, and never put real passwords or stream keys in any file.
 5. Put changes on a branch and open a pull request; do not push straight to `main`.

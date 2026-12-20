@@ -1,0 +1,28 @@
+/* VICE — sunset city, horizontal */
+[data-theme="vice"] #bg { background: linear-gradient(180deg, var(--bg-1), var(--bg-2)); }
+.vc-photo { object-position: 50% 42%; filter: saturate(1.15) contrast(1.05); }
+.vc-tint { position: absolute; inset: 0; background:
+  linear-gradient(90deg, rgba(14,4,22,.9) 0%, rgba(14,4,22,.55) 34%, rgba(14,4,22,.1) 60%, rgba(14,4,22,.45) 100%),
+  radial-gradient(900px 600px at 72% 58%, rgba(255,79,163,.22), transparent 70%); }
+.vc-sun { position: absolute; left: 62%; top: 26%; width: 420px; height: 420px; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,211,110,.55), rgba(255,79,163,.22) 55%, transparent 70%); filter: blur(6px);
+  animation: vcPulse calc(9s * var(--speed)) ease-in-out infinite; }
+@keyframes vcPulse { 0%, 100% { opacity: .75; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); } }
+.vc-grid { position: absolute; left: 0; right: 0; bottom: 0; height: 320px; overflow: hidden; perspective: 460px; opacity: .55;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 60%); mask-image: linear-gradient(180deg, transparent, #000 60%); }
+.vc-grid::before { content: ''; position: absolute; left: -60%; right: -60%; top: 0; bottom: -80%; transform: rotateX(72deg); transform-origin: 50% 0;
+  background-image: linear-gradient(rgba(53,224,255,.5) 2px, transparent 2px), linear-gradient(90deg, rgba(255,79,163,.45) 2px, transparent 2px);
+  background-size: 110px 110px; animation: vcGrid calc(3.6s * var(--speed)) linear infinite; }
+@keyframes vcGrid { from { background-position: 0 0; } to { background-position: 0 110px; } }
+.vc-stripes { position: absolute; right: 56px; top: 150px; display: flex; flex-direction: column; gap: 12px; opacity: .75; }
+.vc-stripes i { display: block; height: 10px; border-radius: 6px; background: linear-gradient(90deg, transparent, var(--accent)); }
+.vc-stripes i:nth-child(1) { width: 260px; } .vc-stripes i:nth-child(2) { width: 200px; background: linear-gradient(90deg, transparent, var(--accent-2)); }
+.vc-stripes i:nth-child(3) { width: 150px; background: linear-gradient(90deg, transparent, var(--accent-3)); } .vc-stripes i:nth-child(4) { width: 96px; }
+.vc-scan { position: absolute; inset: 0; opacity: .16; background: repeating-linear-gradient(180deg, rgba(0,0,0,.6) 0 2px, transparent 2px 4px); mix-blend-mode: multiply; }
+
+html[data-orient="h"][data-theme="vice"] .sc-title { font-family: var(--font-display); text-shadow: 6px 6px 0 rgba(53,224,255,.5), 0 0 60px rgba(255,79,163,.35); }
+html[data-orient="h"][data-theme="vice"] .sc-title .ln { padding-right: 16px; }
+html[data-orient="h"][data-theme="vice"] .sc-kicker { font-family: var(--font-mono); color: var(--accent-2); letter-spacing: .3em; }
+html[data-orient="h"][data-theme="vice"] .sc-kicker::before { content: ''; width: 0; height: 0; background: none; border-left: 20px solid var(--accent); border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
+html[data-orient="h"][data-theme="vice"] .sc-count { font-family: var(--font-mono); color: var(--accent-2); text-shadow: 0 0 30px rgba(255,211,110,.45); }
+.bk-still .vc-grid::before, .bk-still .vc-sun { animation: none; }

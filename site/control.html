@@ -128,6 +128,9 @@
   <p class="note" id="orientNote"></p>
   <h2>Theme (all scenes)</h2><div class="row" id="themes"></div>
   <h2>Live layout</h2><div class="row" id="layouts"></div>
+  <p class="note" id="layoutNote" style="margin-top:4px"></p>
+  <div id="camsideBox"><h2>Face cam side</h2><div class="row" id="camside"></div>
+  <p class="note" style="margin-top:4px">Flips the whole overlay, so the cam, the player card and the quest card swap sides.</p></div>
   <p class="note" style="margin-top:14px">Add this page in OBS: <b>Docks → Custom Browser Docks</b>, using the same base URL as your browser sources.</p>
 </div>
 
@@ -155,18 +158,37 @@
   const rawO = () => { try { return normO(localStorage.getItem('bk-orient')); } catch (_) { return null; } };
   const modeO = rawO() || normO(cfg.orientation) || 'v';
   let seenO = null;                                   // what the scenes report (needed when the mode is "auto")
-  const effO = () => modeO === 'auto' ? (seenO || 'v') : modeO;
+  const effO = () => seenO || (modeO === 'auto' ? 'v' : modeO);   // follow what the scenes actually report
   const setO = v => { try { localStorage.setItem('bk-orient', v); } catch (_) {} send({ type: 'orientation', value: v }); $('orientNote').textContent = 'Switching… scenes reload by themselves.'; setTimeout(() => location.reload(), 500); };
   [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080'], ['auto', 'Auto (follow source)']].forEach(([k, l]) => $('orient').appendChild(btn(l, () => setO(k), k === modeO)));
   $('orientNote').innerHTML = 'After switching, set each OBS browser source to the same size (<b>1080×1920</b> or <b>1920×1080</b>). “Auto” follows the size of the source, so one set of sources can serve both.';
+  /* face cam side (horizontal only) */
+  const camNow = () => { try { const v = localStorage.getItem('bk-camside'); if (v) return v; } catch (_) {} return cfg.camSide === 'left' ? 'left' : 'right'; };
+  const setCam = v => { try { localStorage.setItem('bk-camside', v); } catch (_) {} send({ type: 'camside', value: v }); };
+
+  /* widget switches keep their state across a re-render */
+  const wState = Object.assign({}, cfg.widgets);
+  const NOTES = {
+    h: 'arcade: game full screen · rail: broadcast bars + chat rail · cinema: framed stage · duo: cam and game side by side',
+    v: 'split: big cam over gameplay · classic: full 16:9 gameplay · gamefirst: gameplay first',
+  };
   const lists = () => {
-    const h = effO() === 'h', themes = h ? ['arcade'] : ['sunset', 'tactical', 'core'], layouts = h ? (cfg.layoutsHorizontal || {}) : cfg.layouts, cur = h ? cfg.layoutHorizontal : cfg.layout;
-    $('themes').innerHTML = $('layouts').innerHTML = '';
+    const h = effO() === 'h';
+    const themes = h ? ['arcade', 'vice', 'studio'] : ['sunset', 'tactical', 'core'];
+    const layouts = h ? (cfg.layoutsHorizontal || {}) : cfg.layouts;
+    const cur = h ? cfg.layoutHorizontal : cfg.layout;
+    $('themes').innerHTML = $('layouts').innerHTML = $('widgets').innerHTML = $('camside').innerHTML = '';
     themes.forEach(t => $('themes').appendChild(btn(t, b => { exclusive($('themes'), b); send({ type: 'theme', name: t }); }, t === (h ? cfg.themeHorizontal || 'arcade' : cfg.theme))));
     Object.keys(layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); send({ type: 'layout', name: l }); }, l === cur)));
+    $('layoutNote').textContent = NOTES[h ? 'h' : 'v'];
+    $('camsideBox').hidden = !h;
+    if (h) [['right', 'Cam right'], ['left', 'Cam left']].forEach(([k, l]) =>
+      $('camside').appendChild(btn(l, b => { exclusive($('camside'), b); setCam(k); }, k === camNow())));
+    // the seam line only exists when the cam sits above the gameplay, so hide that switch in horizontal
+    Object.keys(wState).filter(w => !(h && w === 'seam')).forEach(w =>
+      $('widgets').appendChild(btn(w, b => { b.classList.toggle('on'); wState[w] = b.classList.contains('on'); send({ type: 'widget', name: w, on: wState[w] }); }, wState[w])));
   };
   lists();
-  Object.keys(cfg.widgets).forEach(w => $('widgets').appendChild(btn(w, b => { b.classList.toggle('on'); send({ type: 'widget', name: w, on: b.classList.contains('on') }); }, cfg.widgets[w])));
   $('send').onclick = () => send({ type: 'alert', kind: $('aKind').value, user: $('aUser').value, amount: $('aAmt').value, text: $('aMsg').value });
   $('cText').value = cfg.challenge.text;
   $('cShow').onclick = () => send({ type: 'challenge', text: $('cText').value, on: true });
@@ -190,7 +212,7 @@
   const M = { st: null, seen: 0 };
   const mSend = (action, extra) => send(Object.assign({ type: 'music', action, _id: Date.now() + '-' + Math.random().toString(36).slice(2) }, extra), true);
   const HB = {}, T0 = Date.now();
-  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.orient && m.scene !== 'music' && m.orient !== seenO) { seenO = m.orient; if (modeO === 'auto') lists(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
+  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.orient && m.scene !== 'music' && m.orient !== seenO) { seenO = m.orient; lists(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
   addEventListener('storage', e => { if (e.key === 'bkrazy-kit' && e.newValue) { try { onBus(JSON.parse(e.newValue).msg); } catch (_) {} } });
   if (bc) bc.onmessage = e => onBus(e.data);
   const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
