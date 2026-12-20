@@ -67,13 +67,24 @@
     { id: 'ending', name: 'Stream Ended', note: 'Next stream · subscribe CTA' },
   ];
   const THEMES = { sunset: 'Sunset City', tactical: 'Tactical', core: 'BKRazy Core' };
+  const THEMES_H = { arcade: 'Arcade HUD', vice: 'Vice Sunset', studio: 'Studio' };
+  let themeH = 'arcade', cam = 'right';
   const Q = new URLSearchParams(location.search);
   let theme = Q.get('theme') || 'sunset', orient = /^h|^l/i.test(Q.get('o') || Q.get('orientation') || '') ? 'h' : 'v';
   const bar = document.getElementById('themes'), grid = document.getElementById('grid');
-  Object.entries(THEMES).forEach(([k, v]) => {
-    const b = document.createElement('button'); b.className = 'pill'; b.textContent = v; b.dataset.k = k;
-    b.onclick = () => { theme = k; render(); }; bar.appendChild(b);
-  });
+  function themeBar() {
+    bar.querySelectorAll('.pill').forEach(b => b.remove());
+    const list = orient === 'h' ? THEMES_H : THEMES;
+    Object.entries(list).forEach(([k, v]) => {
+      const b = document.createElement('button'); b.className = 'pill'; b.textContent = v; b.dataset.k = k;
+      b.onclick = () => { if (orient === 'h') themeH = k; else theme = k; render(); }; bar.appendChild(b);
+    });
+    if (orient === 'h') {
+      const b = document.createElement('button'); b.className = 'pill'; b.dataset.cam = '1';
+      b.textContent = cam === 'right' ? 'Cam right' : 'Cam left';
+      b.onclick = () => { cam = cam === 'right' ? 'left' : 'right'; render(); }; bar.appendChild(b);
+    }
+  }
   [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080']].forEach(([k, l]) => {
     const b = document.createElement('button'); b.className = 'pill'; b.textContent = l; b.dataset.o = k;
     b.onclick = () => { orient = k; render(); }; document.getElementById('orient').appendChild(b);
@@ -81,17 +92,17 @@
   function render() {
     document.body.classList.toggle('h', orient === 'h');
     document.getElementById('orient').querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.o === orient));
-    bar.style.display = orient === 'h' ? 'none' : '';          // themes are for vertical; horizontal uses the Arcade HUD
-    bar.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.k === theme));
+    themeBar();
+    bar.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.cam ? cam === 'left' : b.dataset.k === (orient === 'h' ? themeH : theme)));
     grid.innerHTML = '';
     SCENES.forEach(s => {
-      const url = `scenes/${s.id}.html?${orient === 'h' ? 'o=h' : 'theme=' + theme}${s.q ? '&' + s.q : ''}`;
+      const url = `scenes/${s.id}.html?${orient === 'h' ? 'o=h&cam=' + cam + '&theme=' + themeH : 'theme=' + theme}${s.q ? '&' + s.q : ''}`;
       const card = document.createElement('div'); card.className = 'card';
       card.innerHTML = `<div class="frame"><iframe src="${url}" loading="lazy" title="${s.name}"></iframe></div>
         <div class="meta"><div><strong>${s.name}</strong><small>${s.note}</small></div><a href="${url}" target="_blank">Open</a></div>`;
       grid.appendChild(card);
     });
-    document.getElementById('guides').href = `scenes/live.html?${orient === 'h' ? 'o=h' : 'theme=' + theme}&guides=1&preview=1`;
+    document.getElementById('guides').href = `scenes/live.html?${orient === 'h' ? 'o=h&cam=' + cam + '&theme=' + themeH : 'theme=' + theme}&guides=1&preview=1`;
     fit();
   }
   function fit() { document.querySelectorAll('.frame').forEach(f => { f.firstElementChild.style.transform = `scale(${f.clientWidth / (orient === 'h' ? 1920 : 1080)})`; }); }

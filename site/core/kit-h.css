@@ -24,35 +24,35 @@ html[data-orient="h"] .lv-alert {
 /* HUD corner ticks on the two big cards (same language as the channel banner) */
 html[data-orient="h"] .hd-player::before, html[data-orient="h"] .hd-player::after,
 html[data-orient="h"] .lv-challenge::before, html[data-orient="h"] .lv-challenge::after {
-  content: ''; position: absolute; width: 26px; height: 26px; border: 0 solid var(--accent); pointer-events: none; }
-html[data-orient="h"] .hd-player::before, html[data-orient="h"] .lv-challenge::before { left: -4px; top: -4px; border-left-width: 4px; border-top-width: 4px; }
-html[data-orient="h"] .hd-player::after, html[data-orient="h"] .lv-challenge::after { right: -4px; bottom: -4px; border-right-width: 4px; border-bottom-width: 4px; }
+  content: ''; position: absolute; width: 18px; height: 18px; border: 0 solid var(--accent); pointer-events: none; }
+html[data-orient="h"] .hd-player::before, html[data-orient="h"] .lv-challenge::before { left: -3px; top: -3px; border-left-width: 3px; border-top-width: 3px; }
+html[data-orient="h"] .hd-player::after, html[data-orient="h"] .lv-challenge::after { right: -3px; bottom: -3px; border-right-width: 3px; border-bottom-width: 3px; }
 
-/* ---------- LIVE: player card (identity + XP bar) ---------- */
-html[data-orient="h"] .hd-player { position: absolute; display: flex; align-items: center; gap: 20px; width: 560px; padding: 14px 24px 14px 18px; }
-html[data-orient="h"] .hd-badge { position: relative; flex: none; width: 104px; height: 104px; }
+/* ---------- LIVE: player card (identity + XP bar) — compact ---------- */
+html[data-orient="h"] .hd-player { position: absolute; display: flex; align-items: center; gap: 13px; width: 430px; padding: 9px 16px 9px 10px; }
+html[data-orient="h"] .hd-badge { position: relative; flex: none; width: 68px; height: 68px; }
 html[data-orient="h"] .hd-badge::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, var(--accent), var(--accent-3));
-  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 55%, transparent)); }
-html[data-orient="h"] .hd-badge-in { position: absolute; inset: 5px; background: #0c0c12; overflow: hidden; display: grid; place-items: center;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); filter: drop-shadow(0 0 9px color-mix(in srgb, var(--accent) 55%, transparent)); }
+html[data-orient="h"] .hd-badge-in { position: absolute; inset: 4px; background: #0c0c12; overflow: hidden; display: grid; place-items: center;
   clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
 html[data-orient="h"] .hd-badge-in img { width: 100%; height: 100%; object-fit: cover; display: block; }
-html[data-orient="h"] .hd-badge-in .bk-mark { width: 70px; height: 70px; }
-html[data-orient="h"] .hd-lv { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 3px 14px 3px; white-space: nowrap;
-  background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 17px/1.1 var(--h-ui); letter-spacing: .08em;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
-html[data-orient="h"] .hd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-html[data-orient="h"] .hd-line1 { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-html[data-orient="h"] .hd-name { font: 700 38px/1 var(--h-ui); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
-html[data-orient="h"] .hd-status { display: inline-flex; align-items: center; gap: 9px; font: 700 14px/1 var(--font-mono); letter-spacing: .14em; color: var(--ink); padding: 6px 10px; background: rgba(255,255,255,.07); border-radius: 4px; white-space: nowrap; }
-html[data-orient="h"] .hd-status .bk-dot { width: 10px; height: 10px; background: var(--live, #ff3b4e); animation-name: bkPulseLive; }
-html[data-orient="h"] .hd-status em { font-style: normal; color: var(--ink-dim); letter-spacing: .02em; padding-left: 9px; border-left: 1.5px solid var(--glass-line); }
-html[data-orient="h"] .hd-sub { font: 500 14px/1 var(--font-mono); letter-spacing: .18em; color: var(--ink-dim); }
-html[data-orient="h"] .hd-xp { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
-html[data-orient="h"] .hd-xp-label { font: 700 15px/1 var(--font-mono); color: var(--accent); letter-spacing: .08em; white-space: nowrap; }
-html[data-orient="h"] .hd-xp-track { position: relative; flex: 1; height: 18px; background: rgba(255,255,255,.1); overflow: hidden;
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px); mask-image: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 18px); }
+html[data-orient="h"] .hd-badge-in .bk-mark { width: 44px; height: 44px; }
+html[data-orient="h"] .hd-lv { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap;
+  background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 12px/1.1 var(--h-ui); letter-spacing: .08em;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+html[data-orient="h"] .hd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+html[data-orient="h"] .hd-line1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html[data-orient="h"] .hd-name { font: 700 25px/1 var(--h-ui); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+html[data-orient="h"] .hd-status { display: inline-flex; align-items: center; gap: 6px; font: 700 11px/1 var(--font-mono); letter-spacing: .12em; color: var(--ink); padding: 4px 7px; background: rgba(255,255,255,.07); border-radius: 3px; white-space: nowrap; }
+html[data-orient="h"] .hd-status .bk-dot { width: 7px; height: 7px; background: var(--live, #ff3b4e); animation-name: bkPulseLive; }
+html[data-orient="h"] .hd-status em { font-style: normal; color: var(--ink-dim); letter-spacing: .02em; padding-left: 6px; border-left: 1px solid var(--glass-line); }
+html[data-orient="h"] .hd-sub { font: 500 11px/1 var(--font-mono); letter-spacing: .16em; color: var(--ink-dim); }
+html[data-orient="h"] .hd-xp { display: flex; align-items: center; gap: 9px; }
+html[data-orient="h"] .hd-xp-label { font: 700 12px/1 var(--font-mono); color: var(--accent); letter-spacing: .08em; white-space: nowrap; }
+html[data-orient="h"] .hd-xp-track { position: relative; flex: 1; height: 11px; background: rgba(255,255,255,.1); overflow: hidden;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask-image: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
 html[data-orient="h"] .hd-xp-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-3), var(--accent)); transition: width 1s var(--ease); }
-html[data-orient="h"] .hd-xp-num { font: 700 17px/1 var(--font-mono); color: var(--ink); white-space: nowrap; }
+html[data-orient="h"] .hd-xp-num { font: 700 13px/1 var(--font-mono); color: var(--ink); white-space: nowrap; }
 
 /* ---------- LIVE: active quest (chat's challenge) ---------- */
 html[data-orient="h"] .lv-challenge { position: absolute; max-width: none; width: 460px; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -61,7 +61,7 @@ html[data-orient="h"] .lv-challenge-tag { display: flex; align-items: center; ga
   clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
 html[data-orient="h"] .lv-challenge-tag::before { content: '▶'; font-size: 13px; }
 html[data-orient="h"] .lv-challenge-body { position: relative; padding: 16px 20px 16px 58px; border: 1.5px solid var(--h-line); border-radius: 0 6px 6px 6px; border-top: 3px solid var(--accent);
-  background: var(--h-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 700 28px/1.2 var(--h-ui); letter-spacing: .01em; box-shadow: 0 10px 34px rgba(0,0,0,.45); }
+  background: var(--h-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font: 700 25px/1.2 var(--h-ui); letter-spacing: .01em; box-shadow: 0 10px 34px rgba(0,0,0,.45); }
 html[data-orient="h"] .lv-challenge-body::before { content: ''; position: absolute; left: 20px; top: 21px; width: 22px; height: 22px; border: 3px solid var(--accent); border-radius: 4px; }
 
 /* ---------- LIVE: cam frame ---------- */
@@ -183,3 +183,71 @@ html[data-orient="h"] #cam { z-index: 2; }
 html[data-layout="rail"] .hd-line1 { justify-content: flex-start; gap: 22px; }
 html[data-layout="rail"] .hd-xp { max-width: 640px; }
 html[data-orient="h"] .end-cta { left: 64px; right: auto; top: 800px; bottom: auto; }
+
+/* ==========================================================================
+   FACE CAM SIDE — [data-camside="left"] mirrors the HUD; the rects come from live.html
+   ========================================================================== */
+html[data-camside="left"] .hd-camtag { left: auto; right: -2px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); padding: 0 14px 0 22px; }
+html[data-camside="left"][data-layout="rail"][data-scene="live"] #fg::before { transform: scaleX(-1); }
+html[data-camside="left"] .lv-challenge-tag { clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); margin-left: auto; }
+html[data-camside="left"] .lv-challenge-body { border-radius: 6px 0 6px 6px; }
+html[data-camside="left"][data-layout="rail"] .lv-band { flex-direction: row-reverse; }
+
+/* ==========================================================================
+   LAYOUT: CINEMA — the game sits in a frame, the HUD lives in the margins
+   ========================================================================== */
+html[data-layout="cinema"][data-scene="live"] #fg::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    linear-gradient(180deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 70%, #000)) 0 0 / 1920px 108px no-repeat,
+    linear-gradient(0deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 70%, #000)) 0 1008px / 1920px 72px no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 60%, #000)) 0 108px / 160px 900px no-repeat,
+    linear-gradient(270deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 60%, #000)) 1760px 108px / 160px 900px no-repeat; }
+html[data-layout="cinema"][data-scene="live"] #fg::after { content: ''; z-index: -1; position: absolute; left: 157px; top: 105px; width: 1606px; height: 906px;
+  border: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); pointer-events: none;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 0 60px rgba(0,0,0,.55); }
+html[data-layout="cinema"] .hd-player, html[data-layout="cinema"] .lv-band-row, html[data-layout="cinema"] .hd-slots li { background: rgba(255,255,255,.05); box-shadow: none; }
+html[data-layout="cinema"] .hd-player::before, html[data-layout="cinema"] .hd-player::after { display: none; }
+html[data-layout="cinema"] .lv-band { flex-direction: row; align-items: center; }
+html[data-layout="cinema"] .hd-slots { flex: 1; }
+html[data-layout="cinema"] .lv-band-row { display: none; }
+html[data-layout="cinema"] .hd-camtag { top: -34px; }
+
+/* ==========================================================================
+   LAYOUT: DUO — cam and game side by side (reactions, watch-alongs, chatting)
+   ========================================================================== */
+html[data-layout="duo"][data-scene="live"] #fg::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    linear-gradient(180deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 75%, #000)) 0 0 / 1920px 168px no-repeat,
+    linear-gradient(0deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 75%, #000)) 0 663px / 1920px 417px no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 0 168px / 60px 495px no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 940px 168px / 40px 495px no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 1860px 168px / 60px 495px no-repeat; }
+html[data-layout="duo"] #game { box-shadow: 0 0 0 2px var(--h-line), 0 14px 44px rgba(0,0,0,.55); }
+html[data-layout="duo"] .hd-camtag { top: -34px; }
+html[data-layout="duo"] .lv-band { flex-direction: row; align-items: center; }
+html[data-layout="duo"] .hd-slots { flex: 1; }
+html[data-layout="duo"] .lv-band-row { flex: none; width: 520px; }
+html[data-layout="duo"] .lv-challenge-body { font-size: 22px; padding: 12px 18px 12px 50px; }
+html[data-layout="duo"] .lv-challenge-body::before { top: 16px; width: 18px; height: 18px; }
+html[data-layout="duo"] .lv-alert { width: 100%; }
+
+/* ==========================================================================
+   CHARACTER STAGING — the 3D cutout gets a floor, a glow and a shadow
+   ========================================================================== */
+html[data-orient="h"] .sc-avatar { z-index: 4; }
+html[data-orient="h"] .sc-avatar::before { content: ''; z-index: -1; position: absolute; left: 50%; bottom: -30px; width: 760px; height: 190px; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 68%); filter: blur(14px); }
+html[data-orient="h"] .sc-avatar::after { content: ''; z-index: -1; position: absolute; left: 50%; bottom: 16px; width: 520px; height: 10px; transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: .75; filter: blur(2px); }
+html[data-orient="h"] .sc-avatar .bk-avatar-img, html[data-orient="h"] .sc-avatar .bk-avatar-svg { object-position: 50% 100%;
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent 99%); mask-image: linear-gradient(180deg, #000 82%, transparent 99%); }
+html[data-orient="h"] .sc-avatar .bk-avatar-img { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 70%, transparent)) drop-shadow(-26px 10px 36px rgba(0,0,0,.55)); }
+
+/* ==========================================================================
+   ARTWORK MODE (studio theme) — hero image fills the canvas, text stays left
+   ========================================================================== */
+html[data-orient="h"].bk-art .sc-hero { top: 150px; }
+html[data-orient="h"].bk-art .sc-title { font-size: 168px; }
+html[data-orient="h"].bk-art .sc-shade { background: linear-gradient(90deg, rgba(6,6,12,.78) 0%, rgba(6,6,12,.45) 38%, transparent 62%),
+  linear-gradient(180deg, rgba(6,6,12,.5), transparent 26%, transparent 72%, rgba(6,6,12,.6)); }
+html[data-orient="h"].bk-art .sc-bar { width: 820px; }

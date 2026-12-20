@@ -18,7 +18,7 @@ window.BK_CONFIG = {
 
   /* Default theme folder name in /themes  (sunset | tactical | core | your-own) — vertical only */
   theme: 'core',
-  /* Horizontal look: the gamified HUD theme. */
+  /* Horizontal look: arcade (neon HUD) | vice (sunset city) | studio (your room artwork) */
   themeHorizontal: 'arcade',
 
   /* Social handles. icon: youtube | instagram | x | twitch | discord | kick */
@@ -76,20 +76,40 @@ window.BK_CONFIG = {
        arcade — gameplay fills the screen, HUD floats on top, cam in a bottom-right dock
        rail   — esports broadcast: top bar, 16:9 game, right rail with cam + quest, bottom ticker bar  */
   layoutHorizontal: 'arcade',
+  /* Which side the face cam sits on: 'right' | 'left'. The control panel (Look tab) mirrors the whole HUD in one click. */
+  camSide: 'right',
   layoutsHorizontal: {
+    /* gameplay fills the screen, HUD floats on top, cam docked in a corner */
     arcade: {
       cam:  { x: 1408, y: 660, w: 480, h: 270 },
       game: { x: 0, y: 0, w: 1920, h: 1080 },
-      hud:  { player: { x: 32, y: 28 }, quest: { x: 32, y: 188, w: 520 }, np: { x: 790, y: 28 }, alerts: { x: 560, y: 132, w: 800 }, band: { x: 1408, y: 944, w: 480 } },
+      hud:  { player: { x: 32, y: 28, w: 430 }, quest: { x: 32, y: 162, w: 440 }, np: { x: 790, y: 28, w: 340 },
+              alerts: { x: 560, y: 120, w: 800 }, band: { x: 1408, y: 944, w: 480 } },
     },
+    /* esports broadcast: top bar, 16:9 game, right rail with cam, quest and room for chat */
     rail: {
       cam:  { x: 1440, y: 0, w: 480, h: 270 },
       game: { x: 0, y: 135, w: 1440, h: 810 },
-      chat: { x: 1464, y: 470, w: 432, h: 578 },     // reserved for a YouTube-chat browser source (optional)
-      hud:  { player: { x: 28, y: 8, w: 1000 }, quest: { x: 1464, y: 294, w: 432 }, np: { x: 1060, y: 36 }, alerts: { x: 320, y: 160, w: 800 }, band: { x: 28, y: 990, w: 1384 } },
+      chat: { x: 1464, y: 470, w: 432, h: 578 },     // optional: a YouTube live-chat browser source
+      hud:  { player: { x: 28, y: 12, w: 900 }, quest: { x: 1464, y: 294, w: 432 }, np: { x: 1060, y: 36, w: 340 },
+              alerts: { x: 320, y: 160, w: 800 }, band: { x: 28, y: 990, w: 1384 } },
+    },
+    /* cinema: the game sits in a framed stage, HUD lives in the margins */
+    cinema: {
+      cam:  { x: 1336, y: 759, w: 400, h: 225 },
+      game: { x: 160, y: 108, w: 1600, h: 900 },
+      hud:  { player: { x: 44, y: 18, w: 430 }, quest: { x: 200, y: 790, w: 440 }, np: { x: 1420, y: 26, w: 340 },
+              alerts: { x: 560, y: 160, w: 800 }, band: { x: 44, y: 1018, w: 980 } },
+    },
+    /* duo: cam and gameplay side by side — reactions, watch-alongs, chatting streams */
+    duo: {
+      cam:  { x: 60, y: 168, w: 880, h: 495 },
+      game: { x: 980, y: 168, w: 880, h: 495 },
+      hud:  { player: { x: 60, y: 40, w: 430 }, quest: { x: 60, y: 712, w: 880 }, np: { x: 1520, y: 40, w: 340 },
+              alerts: { x: 980, y: 712, w: 880 }, band: { x: 60, y: 980, w: 1800 } },
     },
   },
-  /* Horizontal character art (3D set). Scenes can pose it differently: see themes/arcade/theme.js */
+  /* Horizontal character art (3D set). Each theme can pose it differently: see themes/<name>/theme.js */
   avatarHorizontal: 'assets/brand/char3d-controller.png',
   /* Starting-scene tips (horizontal) */
   tips: [

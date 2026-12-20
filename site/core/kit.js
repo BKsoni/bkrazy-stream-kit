@@ -51,6 +51,18 @@
     if (!params.get('theme')) cfg.theme = base.themeHorizontal || 'arcade';
     if (!params.get('avatar') && base.avatarHorizontal) cfg.avatar = base.avatarHorizontal;
   }
+  /* ---------- face cam side (horizontal only): 'right' | 'left' ----------
+     ?cam=left in a source URL  >  the switch in the control panel  >  config.js. Mirrors the whole HUD. */
+  const normC = v => { v = String(v || '').toLowerCase(); return /^l/.test(v) ? 'left' : /^r/.test(v) ? 'right' : null; };
+  let CAM = normC(params.get('cam')) || normC((function () { try { return localStorage.getItem('bk-camside'); } catch (_) { return null; } })()) || normC(base.camSide) || 'right';
+  document.documentElement.dataset.camside = CAM;
+  function setCamSide(v) {
+    CAM = normC(v) || 'right';
+    try { localStorage.setItem('bk-camside', CAM); } catch (_) {}
+    document.documentElement.dataset.camside = CAM;
+    send({ type: 'camside', value: CAM });
+  }
+
   function setOrientation(v) {   // 'h' | 'v' | 'auto' | anything else = back to config.js
     const o = normO(v);
     try { o ? localStorage.setItem('bk-orient', o) : localStorage.removeItem('bk-orient'); } catch (_) {}
@@ -390,6 +402,7 @@
 
   window.BK = {
     get W() { return W; }, get H() { return H; }, orient: ORIENT, setOrientation,
+    get camSide() { return CAM; }, setCamSide,
     ROOT, VQ, cfg, flags, $, h, esc, pad,
     boot, on, send, registerTheme, setTheme, copy,
     logoMark, wordmark, icon, handlesHTML, mountAvatar, avatarPlaceholder, countdown,

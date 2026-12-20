@@ -87,3 +87,9 @@ The kit runs vertical (1080 × 1920) or horizontal (1920 × 1080). To switch, op
 After switching, set each OBS browser source to the matching size (1920 × 1080 or 1080 × 1920). **Auto** follows the size of the source, so one set of sources can serve both.
 
 The default lives in `site/config.js` (`orientation: 'vertical' | 'horizontal' | 'auto'`). A `?orientation=h` (or `?o=v`) in a source URL overrides everything for that source only. Horizontal uses the **Arcade HUD** theme and two live layouts, `arcade` and `rail` (set `layoutHorizontal`); `?guides=1` prints exact OBS positions for the cam and game.
+
+### Face cam side and horizontal looks
+
+**Look → Face cam side** flips the whole overlay in one click, so the cam, the player card and the quest card swap sides. A source URL can pin it per source with `?cam=left`.
+
+Horizontal live layouts: `arcade` (game full screen), `rail` (broadcast bars with a chat rail), `cinema` (framed stage), `duo` (cam and game side by side, for reactions and watch-alongs). Horizontal themes: **Arcade HUD**, **Vice Sunset**, **Studio** (the room artwork from the vertical scenes, rebuilt wide).
