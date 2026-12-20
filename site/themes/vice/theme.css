@@ -26,3 +26,5 @@ html[data-orient="h"][data-theme="vice"] .sc-kicker { font-family: var(--font-mo
 html[data-orient="h"][data-theme="vice"] .sc-kicker::before { content: ''; width: 0; height: 0; background: none; border-left: 20px solid var(--accent); border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
 html[data-orient="h"][data-theme="vice"] .sc-count { font-family: var(--font-mono); color: var(--accent-2); text-shadow: 0 0 30px rgba(255,211,110,.45); }
 .bk-still .vc-grid::before, .bk-still .vc-sun { animation: none; }
+
+html[data-scene="chatting"] .vc-stripes { display: none; }

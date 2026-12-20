@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Chatting</title>
+<link rel="stylesheet" href="../core/kit.css">
+<link rel="stylesheet" href="../core/kit-h.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+<script src="../core/goal.js"></script>
+<style>
+  [hidden] { display: none !important; }
+  /* ===== CHATTING: big face cam + your live chat. Two boxes, everything else hangs off them. ===== */
+  .ch-head { position: absolute; left: 56px; right: 56px; top: 120px; display: flex; flex-direction: column; align-items: flex-start; }
+  .ch-title { font: 700 96px/1 var(--font-display); letter-spacing: -.01em; color: var(--title-ink); text-transform: uppercase; white-space: nowrap; }
+  .ch-title .ln > span { display: inline-block; }
+  .ch-title em { font-style: normal; color: var(--title-ink-2); }
+  .ch-topic { display: inline-flex; align-items: center; gap: 14px; margin-top: 18px; max-width: 100%;
+    background: var(--glass); border: 1.5px solid var(--glass-line); border-radius: 12px; padding: 10px 20px 10px 12px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .ch-topic b { flex: none; background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 15px/1 var(--font-mono); letter-spacing: .18em; padding: 7px 10px; border-radius: 6px; }
+  .ch-topic span { font: 500 30px/1.2 var(--font-ui); color: var(--ink); }
+
+  /* cam + chat boxes */
+  .ch-box { position: absolute; border-radius: 14px; }
+  .ch-cam { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 24px 60px rgba(0,0,0,.5); }
+  .ch-cam .lv-brackets i { border-color: var(--accent); }
+  .ch-camtag { position: absolute; left: -2px; top: -38px; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 22px 0 14px;
+    background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 16px/1 var(--font-ui); letter-spacing: .2em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .ch-camtag i { width: 9px; height: 9px; border-radius: 50%; background: var(--live, #ff3b4e); animation: bkPulseLive calc(1.8s * var(--speed)) infinite; }
+
+  .ch-chat { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--glass-line); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .ch-chat-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px;
+    background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 17px/1 var(--font-ui); letter-spacing: .2em; }
+  .ch-chat-head small { font: 700 13px/1 var(--font-mono); letter-spacing: .1em; opacity: .8; animation: chBlink calc(2.4s * var(--speed)) ease-in-out infinite; }
+  @keyframes chBlink { 0%, 100% { opacity: .45 } 50% { opacity: 1 } }
+  .ch-chat-body { flex: 1; min-height: 0; position: relative; }
+  .ch-chat-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px;
+    font: 500 20px/1.4 var(--font-ui); color: var(--ink-dim); }
+  .ch-chat-empty .dots { display: flex; gap: 8px; }
+  .ch-chat-empty .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: .3; animation: chDot calc(1.4s * var(--speed)) ease-in-out infinite; }
+  .ch-chat-empty .dots i:nth-child(2) { animation-delay: .2s } .ch-chat-empty .dots i:nth-child(3) { animation-delay: .4s }
+  @keyframes chDot { 0%, 100% { opacity: .25; transform: translateY(0) } 50% { opacity: 1; transform: translateY(-6px) } }
+
+  /* rotating question under the cam */
+  .ch-prompt { position: absolute; display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 20px 0 12px;
+    background: var(--glass); border: 1.5px solid var(--glass-line); border-radius: 12px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow: hidden; }
+  .ch-prompt-tag { flex: none; background: var(--accent-3, var(--accent)); color: #0b0b10; font: 700 14px/1 var(--font-mono); letter-spacing: .16em; padding: 7px 10px; border-radius: 6px; }
+  .ch-prompt .lv-rot { flex: 1; min-width: 0; }
+  .ch-prompt .lv-rot > div { font: 500 28px/1.2 var(--font-ui); color: var(--ink); }
+
+  /* goal + "gameplay in" chips */
+  .ch-strip { position: absolute; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ch-count { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-radius: 12px;
+    background: var(--glass); border: 1.5px solid var(--glass-line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .ch-count b { font: 700 13px/1 var(--font-mono); letter-spacing: .18em; color: var(--ink-dim); }
+  .ch-count span { font: 700 30px/1 var(--font-mono); color: var(--accent); }
+  .ch-strip .lv-goal { position: static; }
+
+  /* floating reactions (control panel → scene) */
+  .ch-react { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .ch-react i { position: absolute; bottom: -60px; font-size: 54px; font-style: normal; animation: chFloat 3.4s ease-out forwards; }
+  @keyframes chFloat { 0% { transform: translateY(0) scale(.6); opacity: 0 } 15% { opacity: 1; transform: translateY(-80px) scale(1.1) } 100% { transform: translateY(-620px) scale(1); opacity: 0 } }
+
+  .ch-ph { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; display: none; }
+  .bk-preview .ch-ph { display: block; } .ch-ph img { width: 100%; height: 100%; object-fit: cover; }
+  .ch-fakechat { position: absolute; inset: 0; padding: 14px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; font: 500 19px/1.3 var(--font-ui); }
+  .ch-fakechat b { color: var(--accent); } .ch-fakechat div { color: var(--ink); }
+
+  /* ---------- vertical tuning ---------- */
+  html[data-orient="v"] .ch-title { font-size: 88px; }
+  html[data-orient="v"] .ch-head { top: 150px; }
+  html[data-orient="v"] .ch-topic { margin-top: 14px; }
+  html[data-orient="v"] .ch-topic span { font-size: 30px; }
+
+  /* ---------- horizontal tuning ---------- */
+  html[data-orient="h"] .ch-head { left: 56px; right: auto; top: 46px; max-width: 1152px; flex-direction: row; align-items: center; gap: 24px; }
+  html[data-orient="h"] .ch-head > div:first-child { order: -1; }
+  html[data-orient="h"] .ch-title { font-size: 58px; }
+  html[data-orient="h"] .ch-topic { margin-top: 0; padding: 7px 16px 7px 9px; min-width: 0; }
+  html[data-orient="h"] .ch-topic span { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html[data-orient="h"] .ch-kick-wrap { display: flex; flex-direction: column; gap: 4px; }
+  html[data-orient="h"] .ch-strip { flex-direction: column; align-items: stretch; gap: 8px; }
+  html[data-orient="h"] .ch-count { height: 46px; }
+  html[data-orient="h"] .ch-count span { font-size: 24px; }
+  html[data-orient="h"] .ch-prompt { height: 58px; }
+  html[data-orient="h"] .ch-prompt .lv-rot > div { font-size: 24px; }
+  html[data-orient="h"] .sc-top { top: 44px; left: auto; right: 56px; width: auto; justify-content: flex-end; }
+  html[data-orient="h"] .sc-top { gap: 18px; }
+  html[data-orient="h"] .sc-bottom { left: 56px; right: auto; bottom: 26px; }
+  html[data-orient="h"][data-camside="left"] .sc-bottom { left: auto; right: 56px; }
+  html[data-orient="h"][data-camside="left"] .ch-head { left: auto; right: 56px; flex-direction: row-reverse; }
+  html[data-orient="h"][data-camside="left"] .ch-kick-wrap { align-items: flex-end; text-align: right; }
+  html[data-orient="h"][data-camside="left"] .sc-top { right: auto; left: 56px; flex-direction: row-reverse; }
+  html[data-orient="h"] .ch-box { border-radius: 10px; }
+</style>
+</head>
+<body>
+<!--
+  CHATTING SCENE. A full scene (not transparent): put your CAMERA in the cam box and your
+  LIVE CHAT browser source in the chat box. ?guides=1 prints the exact OBS numbers, ?preview=1 fakes both.
+-->
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div class="sc-shade"></div>
+  <div id="fg" class="layer">
+    <div class="sc-top"><span id="wm"></span><span class="bk-chip" data-w="live"><i class="bk-dot"></i>Live<span class="lv-uptime" id="uptime">00:00:00</span></span></div>
+
+    <div class="ch-head">
+      <div class="ch-kick-wrap"><div class="sc-kicker" id="kicker"></div><h1 class="ch-title" id="title"></h1></div>
+      <div class="ch-topic" id="topicBox" data-w="topic"><b id="topicTag">TOPIC</b><span id="topicText"></span></div>
+    </div>
+
+    <div class="ch-box ch-cam lv-region" id="cam">
+      <div class="ch-ph"><img src="../assets/preview/cam.jpg" alt=""></div>
+      <div class="lv-brackets" data-w="brackets"><i></i><i></i><i></i><i></i></div>
+      <div class="ch-camtag" data-w="identity"><i></i><span id="camTag">PLAYER 1</span></div>
+    </div>
+
+    <div class="ch-box ch-chat lv-region" id="chat" data-w="chatframe">
+      <div class="ch-chat-head"><b id="chatTitle">LIVE CHAT</b><small id="chatHint"></small></div>
+      <div class="ch-chat-body">
+        <div class="ch-chat-empty" id="chatEmpty"><span id="chatEmptyText"></span><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="ch-fakechat" id="fakeChat" hidden></div>
+      </div>
+    </div>
+
+    <div class="ch-prompt" id="prompt" data-w="prompts"><span class="ch-prompt-tag">CHAT</span><div class="lv-rot" id="rot"></div></div>
+
+    <div class="ch-strip" id="strip">
+      <div class="lv-goal" data-w="goal"><span class="lv-goal-label" id="goalLabel"></span><span class="lv-goal-track"><i id="goalBar"></i></span><span class="lv-goal-num" id="goalNum"></span></div>
+      <div class="ch-count" id="countBox" hidden><b id="countLabel">GAMEPLAY IN</b><span id="count">00:00</span></div>
+    </div>
+
+    <div class="lv-alerts" id="alerts"></div>
+    <div class="ch-react" id="react"></div>
+    <div class="sc-bottom" id="handles"></div>
+    <div class="lv-guides" id="guides"></div>
+  </div>
+</div>
+<script>
+  const { $, h, esc, cfg, copy, flags } = BK;
+  const $$ = sel => document.querySelectorAll(sel);
+  const oneLine = t => `<span class="ln"><span>${esc(String(t).replace(/\n/g, ' '))}</span></span>`;   // this scene reads better on one line
+  const widgets = Object.assign({}, cfg.widgets);
+  let layout, layoutName, camSide = BK.camSide, countEnd = 0;
+
+  const L = () => BK.orient === 'h' ? (cfg.chatLayoutsHorizontal || {}) : (cfg.chatLayouts || {});
+  const first = () => Object.keys(L())[0];
+
+  function place(el, r) { Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); }
+
+  function applyLayout(name) {
+    const all = L();
+    layoutName = all[name] ? name : (BK.orient === 'h' ? cfg.chatLayoutHorizontal : cfg.chatLayout);
+    if (!all[layoutName]) layoutName = first();
+    const raw = all[layoutName];
+    // cam on the left = the two boxes swap sides (horizontal only; vertical is a stack)
+    const flip = r => BK.orient === 'h' && camSide === 'left' ? Object.assign({}, r, { x: 1920 - r.x - r.w }) : r;
+    layout = { cam: flip(raw.cam), chat: flip(raw.chat) };
+    place($('#cam'), layout.cam); place($('#chat'), layout.chat);
+    document.documentElement.dataset.layout = layoutName;
+    document.documentElement.dataset.camside = camSide;
+
+    // everything else hangs off the cam box, so a new layout only needs cam + chat
+    const gap = BK.orient === 'h' ? 18 : 26, c = layout.cam;
+    Object.assign($('#prompt').style, { left: c.x + 'px', top: (c.y + c.h + gap) + 'px', width: c.w + 'px' });
+    // horizontal keeps the bottom free for the handles, so the goal sits above the chat column
+    const ch = layout.chat;
+    if (BK.orient === 'h') Object.assign($('#strip').style, { left: ch.x + 'px', top: Math.max(104, ch.y - 104) + 'px', width: ch.w + 'px' });
+    else Object.assign($('#strip').style, { left: c.x + 'px', top: (c.y + c.h + gap + 68 + gap) + 'px', width: c.w + 'px' });
+    Object.assign($('#alerts').style, { left: ch.x + 'px', top: (ch.y + 56) + 'px', width: ch.w + 'px' });
+    applyWidgets(); drawGuides();
+  }
+
+  function applyWidgets() {
+    $$('[data-w]').forEach(el => el.classList.toggle('w-off', widgets[el.dataset.w] === false));
+  }
+
+  function drawGuides() {
+    const g = $('#guides'); g.innerHTML = '';
+    if (!flags.guides) return;
+    const box = (r, label, color, hint) => {
+      const d = h('div', { class: 'lv-guide', style: { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', '--g': color } });
+      d.innerHTML = `<div><b>${label}</b><br>Position ${r.x}, ${r.y}<br>Bounding box ${r.w} × ${r.h}<br>${hint}</div>`;
+      g.appendChild(d);
+    };
+    box(layout.cam, 'FACECAM', '#00e5ff', 'Bounding type: Scale to outer bounds<br>Crop to bounding box: ON');
+    box(layout.chat, 'LIVE CHAT', '#ff4fa3', 'Your chat browser source goes here<br>(YouTube popout or a chat widget)');
+  }
+
+  /* rotating questions */
+  function buildRot() {
+    const rot = $('#rot'); rot.innerHTML = '';
+    const items = [...(cfg.chat.prompts || []), ...BKGoal.subs().map(s => `Thanks for subscribing, <b>${esc(s.name || 'legend')}</b>`)];
+    const els = items.map((txt, i) => { const d = h('div'); d.innerHTML = txt; if (!i) d.className = 'on'; rot.appendChild(d); return d; });
+    clearInterval(rot._t); let i = 0;
+    if (els.length > 1) rot._t = setInterval(() => {
+      els[i].className = 'off'; i = (i + 1) % els.length; els[i].className = '';
+      requestAnimationFrame(() => els[i].className = 'on');
+    }, 6500 / (cfg.animSpeed || 1));
+  }
+
+  /* goal bar (shared with the live overlay) */
+  function setGoal(g) {
+    const cur = g.current == null ? cfg.goal.current : g.current, tgt = g.target || cfg.goal.target;
+    cfg.goal.current = cur; cfg.goal.target = tgt; cfg.goal.live = g.live != null ? g.live : cfg.goal.live;
+    $('#goalLabel').textContent = cfg.goal.label || 'Sub goal';
+    $('#goalNum').textContent = `${cur} / ${tgt}`;
+    $('#goalBar').style.width = Math.min(100, cur / tgt * 100) + '%';
+    $('.lv-goal').classList.toggle('is-live', !!cfg.goal.live);
+  }
+
+  /* alerts, reused from the live overlay look */
+  const KIND = {
+    subscribe: { icon: 'heart', label: 'New subscriber', main: u => `<em>${u}</em> just subscribed` },
+    follow:    { icon: 'heart', label: 'New follower',   main: u => `<em>${u}</em> just followed` },
+    sub:       { icon: 'star',  label: 'New member',     main: u => `<em>${u}</em> joined the crew` },
+    superchat: { icon: 'bolt',  label: 'Super Chat',     main: (u, a) => `<em>${u}</em> sent ${a || ''}` },
+    raid:      { icon: 'users', label: 'Raid',           main: (u, a) => `<em>${u}</em> is raiding with ${a || 'the squad'}` },
+    challenge: { icon: 'target',label: 'Chat says',      main: u => u },
+  };
+  const queue = []; let busy = false;
+  function alert(a) { queue.push(a); if (!busy) nextAlert(); }      // one at a time, like the live overlay
+  function nextAlert() {
+    const a = queue.shift(); if (!a) { busy = false; return; }
+    busy = true;
+    const k = KIND[a.kind] || KIND.follow, el = h('div', { class: 'lv-alert' });
+    el.innerHTML = `<span class="lv-alert-ico">${BK.icon(k.icon)}</span>
+      <div><div class="lv-alert-kind">${esc(a.label || k.label)}</div>
+      <div class="lv-alert-main">${k.main(esc(a.user || 'Someone'), esc(a.amount || ''))}</div>
+      ${a.text ? `<div class="lv-alert-msg">${esc(a.text)}</div>` : ''}</div>`;
+    $('#alerts').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); nextAlert(); }, 700); }, 6000 / (cfg.animSpeed || 1));
+  }
+
+  /* floating reactions */
+  function react(emoji) {
+    const wrap = $('#react');
+    for (let i = 0; i < 6; i++) {
+      const e = h('i'); e.textContent = emoji || '🔥';
+      e.style.left = (8 + Math.random() * 84) + '%';
+      e.style.animationDelay = (i * 0.12) + 's';
+      e.style.fontSize = (38 + Math.random() * 30) + 'px';
+      wrap.appendChild(e); setTimeout(() => e.remove(), 4200);
+    }
+  }
+
+  BK.boot({
+    scene: 'chatting',
+    ready() {
+      $('#wm').innerHTML = BK.wordmark();
+      $('#handles').innerHTML = BK.handlesHTML();
+      $('#camTag').textContent = cfg.chat.camTag || 'PLAYER 1';
+      $('#chatHint').textContent = cfg.chat.chatHint || 'Say hi in chat';
+      $('#chatEmptyText').textContent = cfg.chat.chatHint || 'Say hi in chat';
+      $('#topicText').textContent = cfg.chat.topic || '';
+      $('#topicBox').hidden = !(cfg.chat.topic || '').trim();
+      buildRot(); setGoal(cfg.goal); applyLayout(BK.orient === 'h' ? cfg.chatLayoutHorizontal : cfg.chatLayout);
+      BKGoal.start(setGoal, BK.on, n => { alert({ kind: 'subscribe', user: 'A new viewer', amount: n }); BKGoal.addSub(''); buildRot(); });
+
+      if (flags.preview) {   // stand-in chat so the scene can be checked in a normal browser
+        $('#chatEmpty').hidden = true; const f = $('#fakeChat'); f.hidden = false;
+        [['NeonDrifter', 'bhai aaj GTA 6 khelo'], ['AaravFX', 'first time here'], ['RiyaPlays', 'Delhi se'], ['KD_Gamer', 'challenge: no guns'], ['Sam', 'namaste bhai']]
+          .forEach(([u, m]) => f.appendChild(h('div', {}, `<b>${esc(u)}</b> ${esc(m)}`)));
+      }
+
+      const t0 = Date.now();
+      setInterval(() => {
+        const s = (Date.now() - t0) / 1000;
+        $('#uptime').textContent = `${BK.pad(s / 3600)}:${BK.pad(s % 3600 / 60)}:${BK.pad(s % 60)}`;
+        if (countEnd) {
+          const left = Math.max(0, (countEnd - Date.now()) / 1000);
+          $('#count').textContent = `${BK.pad(left / 60)}:${BK.pad(left % 60)}`;
+          if (!left) { countEnd = 0; $('#countBox').hidden = true; }
+        }
+      }, 1000);
+    },
+    onTheme() {
+      $('#kicker').textContent = copy('chatting', 'kicker');
+      $('#title').innerHTML = oneLine(copy('chatting', 'title'));
+      $('#chatTitle').textContent = copy('chatting', 'chat') || 'LIVE CHAT';
+    },
+  });
+
+  /* control panel → this scene */
+  BK.on(msg => {
+    if (!msg) return;
+    if (msg.type === 'layout' && msg.scene === 'chatting' && L()[msg.name]) applyLayout(msg.name);
+    if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }
+    if (msg.type === 'widget') { widgets[msg.name] = msg.on; applyWidgets(); }
+    if (msg.type === 'alert') alert(msg);
+    if (msg.type === 'react') react(msg.emoji);
+    if (msg.type === 'goal') setGoal(msg);
+    if (msg.type === 'subs') buildRot();
+    if (msg.type === 'topic') { $('#topicText').textContent = msg.text || ''; $('#topicBox').hidden = !msg.on || !(msg.text || '').trim(); }
+    if (msg.type === 'countdown') { countEnd = Date.now() + (+msg.minutes || 0) * 60000; $('#countBox').hidden = !msg.minutes; }
+  });
+</script>
+</body>
+</html>

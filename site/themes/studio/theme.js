@@ -20,6 +20,7 @@ BK.registerTheme('studio', {
     brb:      { kicker: 'Short break', title: 'Be Right\nBack' },
     ending:   { kicker: 'Thanks for hanging out', title: 'That’s a\nWrap', sub: 'Next stream' },
     live:     { tag: 'Live now' },
+    chatting: { kicker: 'Before we start', title: 'Let\u2019s\nTalk', chat: 'LIVE CHAT' },
   },
   /* wide hero artwork per scene (built from the vertical art, same room, same character) */
   art: {

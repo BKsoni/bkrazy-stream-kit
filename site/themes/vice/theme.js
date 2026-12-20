@@ -19,6 +19,7 @@ BK.registerTheme('vice', {
     brb:      { kicker: 'Game paused', title: 'Be Right\nBack' },
     ending:   { kicker: 'Thanks for riding along', title: 'Mission\nPassed', sub: 'Next ride' },
     live:     { tag: 'Online' },
+    chatting: { kicker: 'Engine idling', title: 'Chat\nTime', chat: 'RADIO CHAT' },
   },
   avatar: {
     starting: 'assets/brand/char3d-controller.png',

@@ -38,7 +38,7 @@
      (any other params pass through, e.g. ?scene=live&layout=classic). No scene → this hub page. */
   (function () {
     const q = new URLSearchParams(location.search), sc = q.get('scene');
-    if (!['starting', 'live', 'brb', 'ending', 'music'].includes(sc)) return;
+    if (!['starting', 'chatting', 'live', 'brb', 'ending', 'music'].includes(sc)) return;
     q.delete('scene');
     const rest = q.toString();
     location.replace(`scenes/${sc}.html${rest ? '?' + rest : ''}${location.hash}`);
@@ -62,6 +62,7 @@
 <script>
   const SCENES = [
     { id: 'starting', name: 'Starting Soon', note: 'Countdown · avatar' },
+    { id: 'chatting', name: 'Chatting', note: 'Big cam + live chat', q: 'preview=1' },
     { id: 'live', name: 'Main Live', note: 'Transparent overlay', q: 'preview=1&demo=1' },
     { id: 'brb', name: 'Be Right Back', note: 'Away timer · rotating lines' },
     { id: 'ending', name: 'Stream Ended', note: 'Next stream · subscribe CTA' },
@@ -111,7 +112,7 @@
   (function () {
     const base = location.href.split('?')[0].split('#')[0].replace(/index\.html$/, '');
     const bar = document.getElementById('urls');
-    [['Starting', base + '?scene=starting'], ['Live overlay', base + '?scene=live'], ['BRB', base + '?scene=brb'], ['Ending', base + '?scene=ending'], ['Music (audio)', base + '?scene=music'], ['Control dock', base + 'control.html']].forEach(([n, u]) => {
+    [['Starting', base + '?scene=starting'], ['Chatting', base + '?scene=chatting'], ['Live overlay', base + '?scene=live'], ['BRB', base + '?scene=brb'], ['Ending', base + '?scene=ending'], ['Music (audio)', base + '?scene=music'], ['Control dock', base + 'control.html']].forEach(([n, u]) => {
       const b = document.createElement('button'); b.className = 'pill'; b.textContent = 'Copy ' + n; b.title = u;
       b.onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).catch(() => prompt('Copy this URL', u)); b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy ' + n, 1200); };
       bar.appendChild(b);

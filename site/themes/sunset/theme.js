@@ -21,6 +21,7 @@ BK.registerTheme('sunset', {
     brb:      { kicker: 'Pit stop', title: 'Be Right\nBack' },
     ending:   { kicker: 'See you on the next run', title: 'Stream\nEnded', sub: 'Next ride' },
     live:     { tag: 'Sunset City' },
+    chatting: { kicker: 'Before the drive', title: 'Chat\nTime', chat: 'LIVE CHAT' },
   },
   /* Optional AI-generated loops, e.g. { starting: 'assets/video/sunset-start.mp4', default: '...' } */
   video: null,

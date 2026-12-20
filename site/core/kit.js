@@ -102,7 +102,18 @@
   let bc = null;
   try { bc = new BroadcastChannel(CHANNEL); bc.onmessage = e => dispatch(e.data); } catch (e) { /* file:// in some browsers */ }
   addEventListener('storage', e => { if (e.key === CHANNEL && e.newValue) { try { dispatch(JSON.parse(e.newValue).msg); } catch (_) {} } });
-  function dispatch(msg) { if (msg && msg.type) listeners.forEach(fn => fn(msg)); }
+  /* Both channels carry the same message (BroadcastChannel + the localStorage fallback), so each one
+     arrives twice. Drop the echo: by _id when the sender stamped one, otherwise by identical payload
+     inside a short window. */
+  const seen = new Map();
+  function echo(msg) {
+    const key = msg._id ? 'id:' + msg._id : 'eq:' + JSON.stringify(msg);
+    const now = Date.now(), was = seen.get(key);
+    seen.set(key, now);
+    if (seen.size > 80) for (const [k, v] of seen) if (now - v > 10000) seen.delete(k);
+    return was != null && now - was < (msg._id ? 10000 : 500);
+  }
+  function dispatch(msg) { if (msg && msg.type && !echo(msg)) listeners.forEach(fn => fn(msg)); }
   function send(msg) {
     try { bc && bc.postMessage(msg); } catch (_) {}
     try { localStorage.setItem(CHANNEL, JSON.stringify({ msg, t: Date.now() + Math.random() })); } catch (_) {}
@@ -181,6 +192,7 @@
     brb:      { kicker: 'Intermission', title: 'Be Right\nBack', sub: '' },
     ending:   { kicker: 'GG — thanks for hanging out', title: 'Stream\nEnded', sub: 'Next stream' },
     live:     { tag: 'Gaming · Live' },
+    chatting: { kicker: 'Warm-up', title: 'Chat\nTime', chat: 'LIVE CHAT' },
   };
   const copy = (scene, key) => {
     const t = current && current.copy && current.copy[scene];

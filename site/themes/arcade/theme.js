@@ -20,6 +20,7 @@ BK.registerTheme('arcade', {
     brb:      { kicker: 'Game paused', title: 'Be Right\nBack' },
     ending:   { kicker: 'Thanks for playing', title: 'Level\nCleared', sub: 'Next stage unlocks' },
     live:     { tag: 'Online' },
+    chatting: { kicker: 'Lobby open', title: 'Player\nLobby', chat: 'PARTY CHAT' },
   },
   /* same character, a different 3D pose per scene (see assets/brand/char3d-*.png) */
   avatar: {

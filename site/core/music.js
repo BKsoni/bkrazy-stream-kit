@@ -152,7 +152,7 @@
       playlist: prefs.playlist, playlists: Object.fromEntries(Object.entries(L).map(([k, v]) => [k, { name: v.name, tracks: v.tracks.map(t => ({ title: t.title, artist: t.artist, credit: t.credit })) }])),
       index: idx, title: tr ? tr.title : '', artist: tr ? tr.artist : '', credit: tr ? tr.credit : '', img: tr ? (tr.img || '') : '',
       volume: prefs.volume, muted: prefs.muted, shuffle: prefs.shuffle, auto: prefs.auto, scene,
-      scenes: Object.fromEntries(['starting', 'live', 'brb', 'ending'].map(s => [s, presetFor(s)])),
+      scenes: Object.fromEntries(['starting', 'chatting', 'live', 'brb', 'ending'].map(s => [s, presetFor(s)])),
       position: cur ? cur.currentTime : 0, duration: cur && isFinite(cur.duration) ? cur.duration : 0,
       ver: BK.VQ.replace('?v=', ''), history, libCredit: lib.credit || '', surprise: prefs.surprise, hasKey: !!(window.BKDiscover && BKDiscover.key()), err: lastErr,
     };

@@ -20,6 +20,7 @@ BK.registerTheme('core', {
     brb:      { kicker: 'Short break', title: 'Be Right\nBack' },
     ending:   { kicker: 'Thanks for hanging out', title: 'That’s a\nWrap', sub: 'Next stream' },
     live:     { tag: 'Live now' },
+    chatting: { kicker: 'Warm-up', title: 'Chat\nTime', chat: 'LIVE CHAT' },
   },
   video: null,
 
