@@ -92,6 +92,8 @@ The default lives in `site/config.js` (`orientation: 'vertical' | 'horizontal' |
 
 **Look → Face cam side** flips the whole overlay in one click, so the cam, the player card and the quest card swap sides. A source URL can pin it per source with `?cam=left`.
 
+**Look → Face cam position** is a mini screen: drag the cam (or tap a spot, or use the arrow keys) to any of six spots, top / middle / bottom on the left or right. A source URL can pin it with `?cam=left&camv=top`, and `camV` in `config.js` sets the starting height. Duo only uses left and right.
+
 **Look → Face cam size** picks Small, Medium or Big. Small is the original size; Medium (the default) and Big grow the cam and move the cards beside it. Horizontal and vertical remember their own choice, and `camSize` / `camSizeVertical` in `config.js` set the starting size. After changing it, open `live.html?guides=1` to see the new OBS crop numbers.
 
 Horizontal live layouts: `arcade` (game full screen), `rail` (broadcast bars with a chat rail), `cinema` (framed stage), `duo` (cam and game side by side, for reactions and watch-alongs). Horizontal themes: **Arcade HUD**, **Vice Sunset**, **Studio** (the room artwork from the vertical scenes, rebuilt wide).

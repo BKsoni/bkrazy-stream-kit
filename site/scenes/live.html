@@ -77,11 +77,16 @@
     || normS(BK.orient === 'h' ? cfg.camSize : cfg.camSizeVertical) || (BK.orient === 'h' ? 'medium' : 'small');
   let camSize = readSize();
 
+  /* ---------- face cam height on screen: top | center | bottom ('auto' = the layout's own spot) ---------- */
+  const normV = v => { v = String(v || '').toLowerCase(); return /^t/.test(v) ? 'top' : /^(c|m)/.test(v) ? 'center' : /^b/.test(v) ? 'bottom' : null; };
+  let camV = normV(new URLSearchParams(location.search).get('camv'))
+    || normV((function () { try { return localStorage.getItem('bk-camv'); } catch (_) { return null; } })()) || normV(cfg.camV);
+
   /* grows the face cam for the chosen size and moves whatever sits next to it; works on a copy of the layout */
   function sizeLayout(l, name) {
     const k = Math.max(0, SIZES.indexOf(camSize)), css = document.documentElement.style;
-    ['--rail-w', '--rail-gw', '--rail-bar', '--cam-h', '--duo-gap', '--duo-gy', '--duo-ph', '--duo-sx', '--duo-sw', '--duo-sh'].forEach(v => css.removeProperty(v));
-    if (!k) return l;
+    ['--rail-w', '--rail-gw', '--rail-bar', '--cam-h', '--cam-y', '--duo-gap', '--duo-gy', '--duo-ph', '--duo-sx', '--duo-sw', '--duo-sh'].forEach(v => css.removeProperty(v));
+    if (!k && BK.orient !== 'h') return l;
     const c = Object.assign({}, l.cam), g = Object.assign({}, l.game), hd = JSON.parse(JSON.stringify(l.hud || {})), chat = l.chat && Object.assign({}, l.chat);
     const out = Object.assign({}, l, { cam: c, game: g, hud: hd, chat });
     const even = n => Math.round(n / 2) * 2;
@@ -93,12 +98,18 @@
     if (name === 'rail') {                                     // wider right rail; the 16:9 game shrinks and the bars grow with it
       const R = [480, 540, 600][k], gw = 1920 - R, gh = even(gw * 9 / 16), bar = Math.round((1080 - gh) / 2);
       Object.assign(c, { x: gw, y: 0, w: R, h: even(R * 9 / 16) }); Object.assign(g, { x: 0, y: bar, w: gw, h: gh });
-      const q = (hd.quest = Object.assign({}, hd.quest, { x: gw + 24, y: c.h + 24, w: R - 48 }));
-      if (chat) Object.assign(chat, { x: gw + 24, y: q.y + 176, w: R - 48, h: 1048 - (q.y + 176) });
+      const v = camV || 'top', q = (hd.quest = Object.assign({}, hd.quest, { x: gw + 24, w: R - 48 }));
+      if (v === 'top') { c.y = 0; q.y = c.h + 24; }                    // cam, quest, chat
+      else if (v === 'center') { q.y = 24; c.y = 200; }                // quest, cam, chat
+      else { q.y = 24; c.y = 1080 - c.h; }                             // quest, chat, cam
+      if (chat) {
+        const cy = v === 'center' ? c.y + c.h + 24 : q.y + 176;
+        Object.assign(chat, { x: gw + 24, y: cy, w: R - 48, h: (v === 'bottom' ? c.y - 24 : 1048) - cy });
+      }
       if (hd.np) hd.np.x = Math.min(hd.np.x, gw - 360);
       if (hd.alerts) hd.alerts.x = Math.round((gw - hd.alerts.w) / 2);
       if (hd.band) hd.band.w = gw - 2 * hd.band.x;
-      css.setProperty('--rail-w', R + 'px'); css.setProperty('--rail-gw', gw + 'px'); css.setProperty('--rail-bar', bar + 'px'); css.setProperty('--cam-h', c.h + 'px');
+      css.setProperty('--rail-w', R + 'px'); css.setProperty('--rail-gw', gw + 'px'); css.setProperty('--rail-bar', bar + 'px'); css.setProperty('--cam-h', c.h + 'px'); css.setProperty('--cam-y', c.y + 'px');
       return out;
     }
     if (name === 'duo') {                                      // cam takes more of the width, gameplay is centred next to it
@@ -110,9 +121,13 @@
       css.setProperty('--duo-ph', ch + 'px');
       return out;
     }
-    const s = [1, 1.25, 1.5][k], right = l.cam.x + l.cam.w, bottom = l.cam.y + l.cam.h;   // arcade, cinema and custom layouts: grow from the outer corner
-    c.w = even(l.cam.w * s); c.h = even(c.w * l.cam.h / l.cam.w); c.x = right - c.w; c.y = bottom - c.h;
-    if (hd.band && hd.band.x === l.cam.x) { hd.band.x = c.x; hd.band.w = c.w; }
+    /* arcade, cinema and custom layouts: the cam is a corner dock. It grows from the outer edge and can sit top, middle or bottom. */
+    const s = [1, 1.25, 1.5][k], right = l.cam.x + l.cam.w, bottom = l.cam.y + l.cam.h, v = camV || 'bottom';
+    c.w = even(l.cam.w * s); c.h = even(c.w * l.cam.h / l.cam.w); c.x = right - c.w;
+    const topY = l.game.y > 0 ? l.game.y + 44 : 66;
+    c.y = v === 'top' ? topY : v === 'center' ? Math.round(l.game.y + (l.game.h - c.h) / 2) : bottom - c.h;
+    if (hd.band && hd.band.x === l.cam.x) { hd.band.x = c.x; hd.band.w = c.w; hd.band.y = c.y + c.h + (l.hud.band.y - bottom); }
+    if (v === 'top' && hd.alerts) hd.alerts.w = Math.max(360, Math.min(hd.alerts.w, c.x - 24 - hd.alerts.x));   // popups stay clear of the cam
     return out;
   }
 
@@ -266,6 +281,7 @@
     if (msg.type === 'widget') { widgets[msg.name] = !!msg.on; applyWidgets(); }
     if (msg.type === 'layout' && (msg.scene || 'live') === 'live') applyLayout(msg.name);
     if (msg.type === 'camsize' && (!msg.orient || msg.orient === BK.orient)) { camSize = normS(msg.value) || camSize; applyLayout(layoutName); }
+    if (msg.type === 'camv') { camV = normV(msg.value); applyLayout(layoutName); }
     if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }
     if (msg.type === 'goal') setGoal(msg);
     if (msg.type === 'subs') buildRotator();

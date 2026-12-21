@@ -80,6 +80,9 @@ window.BK_CONFIG = {
   camSide: 'right',
   /* Face cam size: 'small' | 'medium' | 'big'. Change it any time from the control panel (Look tab).
      small = the original size. Horizontal and vertical remember their own choice. */
+  /* Face cam height: 'top' | 'center' | 'bottom'. Leave it out (null) to use each layout's own spot.
+     Together with camSide this gives six spots. The Look tab has a mini screen to drag the cam around. */
+  camV: null,
   camSize: 'medium',
   camSizeVertical: 'small',
   layoutsHorizontal: {
