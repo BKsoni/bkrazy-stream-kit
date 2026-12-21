@@ -135,10 +135,9 @@ Save the last 15 or 30 seconds with a hotkey while you play, then show it later 
 4. **OBS → Settings → Hotkeys**:
    - *Replay Buffer → Save Replay* = your bookmark key (suggested: a free mouse side button, or **F9**).
    - *BK Hotkeys → Show "⚡ Play replay [replay.play]"* = your play key (suggested **F10**).
-   - *Show "⚡ Play last replay again [replay.again]"* (optional, e.g. **Shift+F10**).
 
-Press Save after a big moment; "Replay saved" pops on the live overlay and the clip goes on the stack. Press Play and the
-newest clip runs, then OBS cuts back to the scene you were on. Press Play again while a replay runs to stop it early (it snaps shut and cuts back right away). The Replay tab also sets 15 s / 30 s, slow-mo and clip sound.
+Press Save after a big moment; "Replay saved" pops on the live overlay. Only the latest replay is kept: saving again
+replaces it. Press Play and it runs, then OBS cuts back to the scene you were on; press Play again later to show it again. Press Play again while a replay runs to stop it early (it snaps shut and cuts back right away). The Replay tab also sets 15 s / 30 s, slow-mo and clip sound.
 Avoid **F12**: it's Steam's screenshot key, so in Steam games like PUBG it would also take a screenshot.
 OBS hotkeys don't swallow the key, so the game receives it too; pick keys the game doesn't use.
 

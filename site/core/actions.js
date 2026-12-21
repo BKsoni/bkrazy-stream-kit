@@ -50,6 +50,11 @@
       else await OBS.call('CreateInput', { sceneName: SCENE, inputName: a.obsName, inputKind: 'color_source_v3', inputSettings: { width: 2, height: 2, color: 0 }, sceneItemEnabled: false });
       added++;
     }
+    // tidy up: triggers for actions that were removed from the kit go away, along with their OBS hotkeys
+    for (const it of (await OBS.call('GetSceneItemList', { sceneName: SCENE })).sceneItems) {
+      const id = idFrom(it.sourceName);
+      if (id && !defs.has(id)) await OBS.call('RemoveInput', { inputName: it.sourceName }).catch(() => {});
+    }
     await refreshItems();
     return added;
   }
