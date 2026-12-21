@@ -111,7 +111,8 @@ html[data-layout="rail"][data-scene="live"] #fg::before { content: ''; position:
   background:
     linear-gradient(180deg, #0b0b10, #12111b) 0 0 / var(--rail-gw, 1440px) var(--rail-bar, 135px) no-repeat,
     linear-gradient(180deg, #12111b, #0b0b10) 0 calc(1080px - var(--rail-bar, 135px)) / var(--rail-gw, 1440px) var(--rail-bar, 135px) no-repeat,
-    linear-gradient(180deg, #0e0d16, #0b0b10) var(--rail-gw, 1440px) var(--cam-h, 270px) / var(--rail-w, 480px) calc(1080px - var(--cam-h, 270px)) no-repeat,
+    linear-gradient(180deg, #0e0d16, #0b0b10) var(--rail-gw, 1440px) 0 / var(--rail-w, 480px) var(--cam-y, 0px) no-repeat,
+    linear-gradient(180deg, #0e0d16, #0b0b10) var(--rail-gw, 1440px) calc(var(--cam-y, 0px) + var(--cam-h, 270px)) / var(--rail-w, 480px) calc(1080px - var(--cam-y, 0px) - var(--cam-h, 270px)) no-repeat,
     linear-gradient(90deg, transparent, var(--accent), transparent) 0 calc(var(--rail-bar, 135px) - 2px) / var(--rail-gw, 1440px) 3px no-repeat,
     linear-gradient(90deg, transparent, var(--accent), transparent) 0 calc(1080px - var(--rail-bar, 135px)) / var(--rail-gw, 1440px) 3px no-repeat,
     linear-gradient(180deg, transparent, var(--accent), transparent) calc(var(--rail-gw, 1440px) - 2px) 0 / 3px 1080px no-repeat; }
