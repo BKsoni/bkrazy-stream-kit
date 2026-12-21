@@ -194,5 +194,11 @@
   setInterval(() => loadLib(false), 60000);
   setInterval(() => { if (!cur) broadcast(); }, 2000); setInterval(() => { if (cur) broadcast(); }, 1000);
   addEventListener('click', () => { if (blocked && cur) resume(); });
-  window.BKMusic = { onMsg, snapshot };
+  /* soundboard: dip the music while a sound plays, then bring it back */
+  let ducked = false;
+  function duck(on) {
+    if (on === ducked) return; ducked = on;
+    if (cur) ramp(cur, on ? target() * (BK.cfg.soundboardDuck == null ? 0.35 : BK.cfg.soundboardDuck) : target(), on ? 150 : 600);
+  }
+  window.BKMusic = { onMsg, snapshot, duck };
 })();
