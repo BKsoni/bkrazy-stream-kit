@@ -28,8 +28,11 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
 body { font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: antialiased; }
-html.bk-windowed body { background: #050507; }                 /* letterbox only in normal browsers */
-html.bk-windowed[data-scene="live"]:not(.bk-preview) body { background: #1a1a1f; }
+html.bk-windowed:not(.bk-obs) body { background: #050507; }     /* letterbox only in normal browsers */
+/* The live overlay sits on top of the gameplay in OBS, so it must stay transparent even when the
+   browser source is not exactly 1080x1920 / 1920x1080. Only a plain browser tab gets a backdrop. */
+html.bk-windowed[data-scene="live"]:not(.bk-preview):not(.bk-obs) body { background: #1a1a1f; }
+html.bk-obs body, html.bk-obs #stage { background: transparent !important; }
 html.bk-preview body { background: #121216; }
 
 #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 0 0; }
@@ -254,3 +257,6 @@ html[data-orient="h"] .v-only { display: none !important; }
 .bk-still .bk-np-bars i { animation: none; }
 
 [data-scene="live"] .bk-np { top: 56px; bottom: auto; right: auto; left: 56px; }
+/* Vertical full-screen scenes: the headline block owns the top, so the chip sits low on the right,
+   clear of the handles bar. Chatting keeps the top-right slot (its chat panel fills the bottom). */
+html[data-orient="v"]:is([data-scene="starting"], [data-scene="brb"], [data-scene="ending"]) .bk-np { top: 1240px; bottom: auto; right: 56px; left: auto; }

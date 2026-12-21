@@ -326,8 +326,8 @@
   /* ---------- music ---------- */
   const M = { st: null, seen: 0 };
   const mSend = (action, extra) => send(Object.assign({ type: 'music', action, _id: Date.now() + '-' + Math.random().toString(36).slice(2) }, extra), true);
-  const HB = {}, T0 = Date.now();
-  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.orient && m.scene !== 'music' && m.orient !== seenO) { seenO = m.orient; lists(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
+  const HB = {}, SIZE = {}, T0 = Date.now();
+  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.want) SIZE[m.scene] = { vw: m.vw, vh: m.vh, want: m.want }; if (m.orient && m.scene !== 'music' && m.orient !== seenO) { seenO = m.orient; lists(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
   addEventListener('storage', e => { if (e.key === 'bkrazy-kit' && e.newValue) { try { onBus(JSON.parse(e.newValue).msg); } catch (_) {} } });
   if (bc) bc.onmessage = e => onBus(e.data);
   const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -453,6 +453,11 @@
       w.innerHTML = `<b>Not connected to OBS.</b> This page can only control OBS when it is open <b>inside OBS</b> (OBS and Chrome are separate browsers and cannot talk to each other).<br>In OBS: <b>Docks → Custom Browser Docks</b>, name it <code>BK Control</code>, and use this address:<br><code>${esc(location.href.split('#')[0])}</code><br><button id="cpy">Copy address</button>`;
       const b = $('cpy'); if (b) b.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(location.href.split('#')[0]) : Promise.reject()).then(() => b.textContent = 'Copied', () => prompt('Copy:', location.href.split('#')[0]));
       $('miniT').innerHTML = '<span style="color:#f9a825">Not connected to OBS</span>';
+    } else if (NAMES.some(([k]) => heard(k) && SIZE[k] && SIZE[k].vw + 'x' + SIZE[k].vh !== SIZE[k].want)) {
+      const bad = NAMES.filter(([k]) => heard(k) && SIZE[k] && SIZE[k].vw + 'x' + SIZE[k].vh !== SIZE[k].want)
+        .map(([k, n]) => `<b>${n}</b> is ${SIZE[k].vw} × ${SIZE[k].vh}, should be ${SIZE[k].want.replace('x', ' × ')}`).join('<br>');
+      w.hidden = false;
+      w.innerHTML = `<b>A browser source is the wrong size.</b><br>${bad}<br>In OBS right-click the source → <b>Properties</b> and set <b>Width</b> and <b>Height</b> (not the size you drag on the canvas), then press <b>Fit to screen</b>.`;
     } else if (!heard('music')) {
       w.hidden = false;
       w.innerHTML = '<b>BK Music is not running.</b> Add the Browser Source <code>?scene=music</code> to your scenes, and untick “Shutdown source when not visible”. Other sources are connected.';
