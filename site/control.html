@@ -210,6 +210,8 @@
   <h2>Theme (all scenes)</h2><div class="row" id="themes"></div>
   <h2>Live layout</h2><div class="row" id="layouts"></div>
   <p class="note" id="layoutNote" style="margin-top:4px"></p>
+  <h2>Face cam size</h2><div class="row" id="camsize"></div>
+  <p class="note" style="margin-top:4px" id="camsizeNote"></p>
   <div id="camsideBox"><h2>Face cam side</h2><div class="row" id="camside"></div>
   <p class="note" style="margin-top:4px">Flips the whole overlay, so the cam, the player card and the quest card swap sides.</p></div>
   <p class="note" style="margin-top:14px">Add this page in OBS: <b>Docks → Custom Browser Docks</b>, using the same base URL as your browser sources.</p>
@@ -265,6 +267,11 @@
   const camNow = () => { try { const v = localStorage.getItem('bk-camside'); if (v) return v; } catch (_) {} return cfg.camSide === 'left' ? 'left' : 'right'; };
   const setCam = v => { try { localStorage.setItem('bk-camside', v); } catch (_) {} send({ type: 'camside', value: v }); };
 
+  /* face cam size: small | medium | big, remembered separately for horizontal and vertical */
+  const SZ = [['small', 'Small'], ['medium', 'Medium'], ['big', 'Big']];
+  const szNow = o => { try { const v = localStorage.getItem('bk-camsize-' + o); if (v) return v; } catch (_) {} return (o === 'h' ? cfg.camSize : cfg.camSizeVertical) || (o === 'h' ? 'medium' : 'small'); };
+  const setSz = (o, v) => { try { localStorage.setItem('bk-camsize-' + o, v); } catch (_) {} send({ type: 'camsize', value: v, orient: o }); };
+
   /* widget switches keep their state across a re-render */
   const wState = Object.assign({}, cfg.widgets);
   const NOTES = {
@@ -281,6 +288,9 @@
     Object.keys(layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); send({ type: 'layout', name: l }); }, l === cur)));
     $('layoutNote').textContent = NOTES[h ? 'h' : 'v'];
     $('camsideBox').hidden = !h;
+    $('camsize').innerHTML = ''; const o = h ? 'h' : 'v';
+    SZ.forEach(([k, l]) => $('camsize').appendChild(btn(l, b => { exclusive($('camsize'), b); setSz(o, k); }, k === String(szNow(o)).toLowerCase())));
+    $('camsizeNote').textContent = h ? 'Small is the original size. The game shrinks a little in rail and duo to make room, so re-check the OBS crop with ?guides=1.' : 'A taller cam; the gameplay under it gets shorter by the same amount.';
     if (h) [['right', 'Cam right'], ['left', 'Cam left']].forEach(([k, l]) =>
       $('camside').appendChild(btn(l, b => { exclusive($('camside'), b); setCam(k); }, k === camNow())));
     // the seam line only exists when the cam sits above the gameplay, so hide that switch in horizontal
