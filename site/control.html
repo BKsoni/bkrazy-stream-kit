@@ -323,7 +323,7 @@
   const effO = () => seenO || (modeO === 'auto' ? 'v' : modeO);   // follow what the scenes actually report
   const setO = v => { try { localStorage.setItem('bk-orient', v); } catch (_) {} send({ type: 'orientation', value: v }); $('orientNote').textContent = 'Switching… scenes reload by themselves.'; setTimeout(() => location.reload(), 500); };
   [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080'], ['auto', 'Auto (follow source)']].forEach(([k, l]) => $('orient').appendChild(btn(l, () => setO(k), k === modeO)));
-  $('orientNote').innerHTML = 'After switching, set each OBS browser source to the same size (<b>1080×1920</b> or <b>1920×1080</b>). “Auto” follows the size of the source, so one set of sources can serve both.';
+  $('orientNote').innerHTML = 'In OBS, a browser source sized <b>1080×1920</b> is always vertical and <b>1920×1080</b> is always horizontal, so separate vertical and horizontal profiles just work. This switch is for sources of any other size and for previews in a normal browser.';
   /* face cam side (horizontal only) */
   const camNow = () => { try { const v = localStorage.getItem('bk-camside'); if (v) return v; } catch (_) {} return cfg.camSide === 'left' ? 'left' : 'right'; };
   const setCam = v => { try { localStorage.setItem('bk-camside', v); } catch (_) {} send({ type: 'camside', value: v }); };
