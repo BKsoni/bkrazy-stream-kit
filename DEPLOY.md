@@ -122,3 +122,25 @@ horizontal, 1080 × 1920 for vertical — and then use **Fit to screen** on the 
 right size on the canvas is not the same thing: the page still renders at the size in Properties and gets scaled.
 
 If a source is the wrong size the control panel now says so, and the live overlay stays transparent either way.
+
+
+## Instant replay (Replay tab)
+
+Save the last 15 or 30 seconds with a hotkey while you play, then show it later with a cricket-style "Instant Replay" wipe.
+
+1. **OBS → Settings → Output → Replay Buffer**: tick *Enable Replay Buffer* and set *Maximum Replay Time* to **30 s**.
+2. **OBS → Tools → WebSocket Server Settings**: tick *Enable WebSocket server*, click *Show Connect Info*, copy the password.
+3. In the dock, open **Replay → OBS link**, paste the password, **Connect**, then **Set up OBS scenes** (once). This creates
+   the `BK Replay` scene (media source + `?scene=replay` overlay) and a hidden `BK Hotkeys` scene. Don't delete or show them.
+4. **OBS → Settings → Hotkeys**:
+   - *Replay Buffer → Save Replay* = your bookmark key (suggested: a free mouse side button, or **F9**).
+   - *BK Hotkeys → Show "⚡ Play replay [replay.play]"* = your play key (suggested **F10**).
+   - *Show "⚡ Play last replay again [replay.again]"* (optional, e.g. **Shift+F10**).
+
+Press Save after a big moment; "Replay saved" pops on the live overlay and the clip goes on the stack. Press Play and the
+newest clip runs, then OBS cuts back to the scene you were on. The Replay tab also sets 15 s / 30 s, slow-mo and clip sound.
+Avoid **F12**: it's Steam's screenshot key, so in Steam games like PUBG it would also take a screenshot.
+OBS hotkeys don't swallow the key, so the game receives it too; pick keys the game doesn't use.
+
+New hotkey actions (a future soundboard, for example) are added in code with `BKActions.define(...)`; click
+**Set up OBS scenes** again and they appear in `BK Hotkeys`, ready to bind.

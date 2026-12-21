@@ -1,0 +1,75 @@
+/* BKRazy · OBS link — a small obs-websocket v5 client (OBS 28+: Tools → WebSocket Server Settings).
+   Used by the control dock only. The password is kept in this browser's localStorage, never in a file.
+
+   BKOBS.call(requestType, data)  → Promise<responseData>
+   BKOBS.on(eventType, fn)         → listen to an OBS event ('*' = every event)
+   BKOBS.onStatus(fn)              → fn({ ready, state, error })
+   BKOBS.connect(settings?) / disconnect() / settings() */
+(function () {
+  const KEY = 'bk-obs';
+  const ls = { get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } },
+               set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} } };
+  let ws = null, ready = false, state = 'off', error = '', retry = null, seq = 0, wantOpen = false;
+  const pending = new Map(), handlers = new Map(), statusFns = [];
+
+  const settings = () => Object.assign({ host: '127.0.0.1', port: 4455, password: '', auto: false }, ls.get());
+  const status = () => ({ ready, state, error });
+  const emitStatus = () => statusFns.forEach(fn => { try { fn(status()); } catch (_) {} });
+  const setState = (s, err) => { state = s; error = err || ''; ready = s === 'ready'; emitStatus(); };
+
+  async function sha256b64(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  }
+
+  function connect(next) {
+    if (next) ls.set(Object.assign(settings(), next, { auto: true }));
+    const s = settings(); wantOpen = true; clearTimeout(retry);
+    try { ws && ws.close(); } catch (_) {}
+    setState('connecting');
+    let sock;
+    try { sock = new WebSocket(`ws://${s.host}:${s.port}`, 'obswebsocket.json'); } catch (e) { setState('error', e.message); return schedule(); }
+    ws = sock;
+    sock.onmessage = async ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+      if (m.op === 0) {                                             // Hello
+        const d = { rpcVersion: 1, eventSubscriptions: 2047 };       // all non-high-volume events
+        if (m.d.authentication) {
+          if (!s.password) { setState('error', 'OBS asks for a password'); wantOpen = false; return sock.close(); }
+          d.authentication = await sha256b64((await sha256b64(s.password + m.d.authentication.salt)) + m.d.authentication.challenge);
+        }
+        sock.send(JSON.stringify({ op: 1, d }));
+      } else if (m.op === 2) setState('ready');                      // Identified
+      else if (m.op === 5) fire(m.d.eventType, m.d.eventData || {});
+      else if (m.op === 7) {
+        const p = pending.get(m.d.requestId); if (!p) return; pending.delete(m.d.requestId);
+        m.d.requestStatus.result ? p.ok(m.d.responseData || {}) : p.fail(Object.assign(new Error(m.d.requestStatus.comment || ('OBS error ' + m.d.requestStatus.code)), { code: m.d.requestStatus.code }));
+      }
+    };
+    sock.onclose = ev => {
+      if (ws !== sock) return;
+      pending.forEach(p => p.fail(new Error('OBS link closed'))); pending.clear();
+      if (ev.code === 4009) { wantOpen = false; return setState('error', 'Wrong WebSocket password'); }
+      setState(wantOpen ? 'retrying' : 'off', state === 'error' ? error : (wantOpen ? 'Cannot reach OBS WebSocket' : ''));
+      schedule();
+    };
+  }
+  function schedule() { clearTimeout(retry); if (wantOpen) retry = setTimeout(() => connect(), 5000); }
+  function disconnect() { wantOpen = false; ls.set(Object.assign(settings(), { auto: false })); clearTimeout(retry); try { ws && ws.close(); } catch (_) {} setState('off'); }
+
+  function call(requestType, requestData) {
+    if (!ready) return Promise.reject(new Error('Not connected to OBS'));
+    const requestId = 'bk' + (++seq);
+    return new Promise((ok, fail) => {
+      pending.set(requestId, { ok, fail });
+      ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData: requestData || {} } }));
+      setTimeout(() => { if (pending.has(requestId)) { pending.delete(requestId); fail(new Error(requestType + ' timed out')); } }, 8000);
+    });
+  }
+  function fire(type, data) { [...(handlers.get(type) || []), ...(handlers.get('*') || [])].forEach(fn => { try { fn(data, type); } catch (e) { console.error(e); } }); }
+  function on(type, fn) { if (!handlers.has(type)) handlers.set(type, []); handlers.get(type).push(fn); return () => handlers.set(type, handlers.get(type).filter(f => f !== fn)); }
+  function onStatus(fn) { statusFns.push(fn); fn(status()); }
+
+  window.BKOBS = { connect, disconnect, call, on, onStatus, settings, get ready() { return ready; }, status };
+  if (settings().auto) setTimeout(() => connect(), 300);
+})();
