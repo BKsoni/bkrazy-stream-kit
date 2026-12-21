@@ -144,3 +144,17 @@ OBS hotkeys don't swallow the key, so the game receives it too; pick keys the ga
 
 New hotkey actions (a future soundboard, for example) are added in code with `BKActions.define(...)`; click
 **Set up OBS scenes** again and they appear in `BK Hotkeys`, ready to bind.
+
+
+## Soundboard (Sound → 🔊 Board)
+
+Up to 10 of your own sounds, played through the **BK Music** source so they reach the stream (the music dips under them).
+
+- **Add:** tap **＋ Add sound** and pick an audio file (mp3, wav, ogg, m4a; under 8 MB), or drop a file onto a pad.
+- **Play:** tap a pad. With the dock focused, keys **1–9** play slots and **0** stops.
+- **Edit:** **✎ Edit** to rename, set each sound's volume, 🎧 preview (only you hear it), ⇄ replace the file, or ✕ remove.
+- **Hotkeys in-game:** with the OBS link connected (Replay tab), open **Hotkeys** on the Board and click **Add sound hotkeys
+  to OBS** once. Then in OBS → Settings → Hotkeys → **BK Hotkeys** bind *Show "⚡ Sound 1 [sound.1]"* … and *Stop sounds*.
+  Suggested: **Numpad 1–9** and **Numpad 0** = stop. Hotkeys follow the slot number, so swapping a sound needs no rebinding.
+- Sounds are stored inside OBS's browser storage on this PC (not in the repo). To hear them yourself, set the BK Music
+  source's Audio Monitoring to *Monitor and Output* (Audio Mixer → ⚙ → Advanced Audio Properties).

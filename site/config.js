@@ -175,4 +175,7 @@ window.BK_CONFIG = {
     sound: true,            // play the clip's own audio
     captions: ['WHAT A SHOT!', 'NO WAY!', 'CLUTCH!', 'INSANE!', 'BKRAZY MOMENT', 'RUN IT BACK!'],
   },
+  /* Soundboard (control panel → Sound → Board). Add, rename and remove sounds there; they are stored inside OBS.
+     The music dips to this share of its volume while a sound plays (1 = no dip). */
+  soundboardDuck: 0.35,
 };

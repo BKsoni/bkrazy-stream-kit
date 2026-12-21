@@ -11,6 +11,7 @@
 <script src="core/obs.js"></script>
 <script src="core/actions.js"></script>
 <script src="core/replay.js"></script>
+<script src="core/sfx.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -58,6 +59,25 @@
   .res img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; background: #111 } .res .tt { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .res small { color: #888 }
   .lic { font-size: 9px; border: 1px solid #3a3a44; border-radius: 4px; padding: 1px 4px; margin-left: 4px; color: #bbb } .lic.ok { border-color: #5d8a1f; color: #c6ff3d }
   .empty { padding: 12px; color: #777 }
+
+  /* ---- soundboard ---- */
+  .sb-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px } .sb-top b { font-size: 13px } .sb-top .off { flex: 1; margin: 0 } .sb-top button { padding: 4px 10px }
+  .sb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+  .pad2 { position: relative; display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 8px 10px; border-radius: 12px; border: 1px solid #34343d; background: linear-gradient(160deg, #26262e, #1c1c22);
+    cursor: pointer; user-select: none; text-align: left; font-weight: 700; color: #eee; transition: transform .08s, border-color .2s, box-shadow .2s; overflow: hidden }
+  .pad2:hover { border-color: #c6ff3d } .pad2:active { transform: scale(.97) }
+  .pad2 .n { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: #111114; color: #c6ff3d; font-size: 12px; border: 1px solid #34343d }
+  .pad2 .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px }
+  .pad2.empty { background: none; border-style: dashed; color: #777; font-weight: 500 } .pad2.empty .n { color: #666 }
+  .pad2.drop { border-color: #c6ff3d; background: #26310f }
+  .pad2.live { border-color: #c6ff3d; box-shadow: 0 0 0 2px rgba(198,255,61,.25), 0 0 18px rgba(198,255,61,.25) }
+  .pad2.live::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #c6ff3d; animation: sbPulse .9s ease-in-out infinite alternate }
+  @keyframes sbPulse { from { opacity: .3 } to { opacity: 1 } }
+  .sb-ctl { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px } .sb-ctl button { flex: none } .sb-ctl input { flex: 1 } .sb-ctl span:last-child { width: 32px; text-align: right; color: #9a9aa6; font-size: 11px }
+  .sb-ed { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; padding: 7px 0; border-bottom: 1px solid #23232a }
+  .sb-ed .n { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: #111114; color: #c6ff3d; font-size: 12px; border: 1px solid #34343d; font-weight: 700 }
+  .sb-ed input[type=text] { padding: 5px 8px } .sb-ed .acts { display: flex; gap: 3px } .sb-ed .acts button { padding: 5px 8px }
+  .sb-ed .vol { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9a9aa6 } .sb-ed .vol input { flex: 1; height: 18px }
 
   /* ---- replay tab ---- */
   .rp-big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
@@ -151,8 +171,22 @@
   <div class="volrow"><span>🔈</span><input id="mVol" type="range" min="0" max="100"><span id="mVolN">0</span></div>
 
   <nav class="subtabs" id="subtabs">
-    <button data-s="queue">▶ Playing</button><button data-s="find">🔎 Find music</button><button data-s="scenes">🎬 Per scene</button>
+    <button data-s="queue">▶ Playing</button><button data-s="find">🔎 Find music</button><button data-s="scenes">🎬 Per scene</button><button data-s="board">🔊 Board</button>
   </nav>
+
+  <!-- ---- soundboard ---- -->
+  <div class="sub" data-sub="board">
+    <div class="sb-top"><b>Soundboard</b><span class="off" id="sbHint" style="color:#9a9aa6">tap = play on stream</span><button id="sbEdit">✎ Edit</button></div>
+    <div class="sb-grid" id="sbGrid"></div>
+    <div class="sb-ctl"><button id="sbStop">■ Stop</button><span>🔈</span><input id="sbMaster" type="range" min="0" max="100"><span id="sbMasterN"></span></div>
+    <input type="file" id="sbFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+    <details id="sbKeys"><summary>Hotkeys (work while you are in-game)</summary>
+      <p class="note" style="margin-top:0">Needs the <b>OBS link</b> (Replay tab). Click once, then bind each slot in <b>OBS → Settings → Hotkeys → BK Hotkeys</b>. Hotkeys follow the slot number, so swapping a sound never needs rebinding.</p>
+      <div class="row"><button id="sbSetup">Add sound hotkeys to OBS</button></div><p class="note" id="sbMsg"></p>
+      <div id="sbKeyList"></div>
+    </details>
+    <p class="note">Sounds play through the <b>BK Music</b> source, so they reach your stream and the music dips under them. Meme clips ripped from videos can get Content ID claims on YouTube; short sound effects you're allowed to use are safest.</p>
+  </div>
 
   <!-- ---- playing now ---- -->
   <div class="sub" data-sub="queue">
@@ -186,7 +220,7 @@
       <div class="row" style="margin-bottom:6px"><button id="dAuto">Off</button><span class="note" style="margin:0">Fresh trending mix each time the Starting scene appears</span></div>
       <div class="chips" id="dPool"></div><div class="note">Tick the categories it may pick from (none ticked = all).</div></details>
   </div>
-  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix</p>
+  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop</p>
 </div>
 
 <!-- ============ CHAT  (the chatting scene) ============ -->
@@ -627,13 +661,84 @@
     } catch (e) { m.textContent = e.message; }
   };
   function paintKeys() {
-    $('keyList').innerHTML = BKActions.list().map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
+    $('keyList').innerHTML = BKActions.list().filter(a => a.group === 'Replay').map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
       <code>${a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
       + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
   }
   BKOBS.onStatus(s => { paintReplay(); const m = $('obsMsg'); if (s.ready) m.textContent = 'Linked. Click “Set up OBS scenes” once.'; else if (s.error) m.textContent = s.error; });
   if (!BKOBS.ready && !BKOBS.settings().auto) $('rpObs').open = true;
   paintKeys(); paintReplay(); setInterval(paintReplay, 15000);
+
+  /* ---------- soundboard ---------- */
+  const SKEYS = n => n <= 9 ? `Num ${n}` : 'Num 0 = Stop · slot 10: any';
+  let sbRecs = {}, sbEdit = false, sbPick = 0, sbLive = new Set();
+  const sbMaster = () => { const v = parseFloat(ls.get('bk-sfx-master')); return isNaN(v) ? 0.9 : v; };
+  async function sbLoad() { sbRecs = {}; (await BKSfx.store.list()).forEach(r => sbRecs[r.slot] = r); paintBoard(); }
+  const pending = new Map();
+  function sbPlay(slot) {
+    if (!sbRecs[slot]) return sbAdd(slot);
+    send({ type: 'sfx', action: 'play', slot, master: sbMaster() }, true);
+    clearTimeout(pending.get(slot)); pending.set(slot, setTimeout(() => toast('No sound: the BK Music source is not running in OBS'), 1500));
+  }
+  function sbAdd(slot) { sbPick = slot; $('sbFile').value = ''; $('sbFile').click(); }
+  async function sbImport(slot, file) {
+    try { await BKSfx.importFile(slot, file, sbRecs[slot] ? { name: sbRecs[slot].name, vol: sbRecs[slot].vol } : null); await sbLoad(); toast(`Slot ${slot}: ${sbRecs[slot].name}`); }
+    catch (e) { toast(e.message); }
+  }
+  $('sbFile').onchange = e => { const f = e.target.files[0]; if (f && sbPick) sbImport(sbPick, f); };
+  function paintBoard() {
+    const g = $('sbGrid'); g.style.display = sbEdit ? 'block' : '';
+    $('sbEdit').textContent = sbEdit ? '✓ Done' : '✎ Edit'; $('sbEdit').classList.toggle('on', sbEdit);
+    $('sbHint').textContent = sbEdit ? 'rename, volume, replace, remove' : 'tap = play on stream';
+    const slots = [...Array(BKSfx.SLOTS).keys()].map(i => i + 1);
+    if (!sbEdit) {
+      // show filled pads plus one empty pad to add the next sound (never more than one empty, keeps it small)
+      const filled = slots.filter(n => sbRecs[n]), next = slots.find(n => !sbRecs[n]);
+      g.innerHTML = [...filled, ...(next ? [next] : [])].map(n => sbRecs[n]
+        ? `<div class="pad2 ${sbLive.has(n) ? 'live' : ''}" data-n="${n}" title="Play on stream · hotkey ${SKEYS(n)}"><span class="n">${n}</span><span class="nm">${esc(sbRecs[n].name)}</span></div>`
+        : `<div class="pad2 empty" data-n="${n}" title="Add a sound (or drop an audio file here)"><span class="n">${n}</span><span class="nm">＋ Add sound</span></div>`).join('');
+    } else {
+      g.innerHTML = slots.filter(n => sbRecs[n]).map(n => `<div class="sb-ed" data-n="${n}"><span class="n">${n}</span>
+        <input type="text" value="${esc(sbRecs[n].name)}" maxlength="24" data-act="name">
+        <span class="acts"><button data-act="hear" title="Preview here only (not on stream)">🎧</button><button data-act="swap" title="Replace the file">⇄</button><button data-act="del" title="Remove">✕</button></span>
+        <span class="vol">Vol <input type="range" min="0" max="100" value="${Math.round((sbRecs[n].vol == null ? 1 : sbRecs[n].vol) * 100)}" data-act="vol"><b>${Math.round((sbRecs[n].vol == null ? 1 : sbRecs[n].vol) * 100)}</b></span></div>`).join('')
+        || '<div class="empty">No sounds yet. Tap Done, then ＋ Add sound.</div>';
+    }
+  }
+  $('sbGrid').addEventListener('click', e => {
+    const p = e.target.closest('.pad2'); if (p) return p.classList.contains('empty') ? sbAdd(+p.dataset.n) : sbPlay(+p.dataset.n);
+    const b = e.target.closest('button[data-act]'), row = e.target.closest('.sb-ed'); if (!b || !row) return;
+    const n = +row.dataset.n, r = sbRecs[n];
+    if (b.dataset.act === 'hear') { const a = new Audio(URL.createObjectURL(r.blob)); a.volume = (r.vol == null ? 1 : r.vol) * sbMaster(); a.play(); }
+    if (b.dataset.act === 'swap') sbAdd(n);
+    if (b.dataset.act === 'del' && confirm(`Remove “${r.name}” from slot ${n}?`)) BKSfx.store.remove(n).then(sbLoad).then(() => toast('Removed'));
+  });
+  $('sbGrid').addEventListener('change', e => {
+    const row = e.target.closest('.sb-ed'); if (!row) return; const n = +row.dataset.n;
+    if (e.target.dataset.act === 'name') BKSfx.store.put(Object.assign({}, sbRecs[n], { name: e.target.value.trim().slice(0, 24) || 'Sound' })).then(sbLoad);
+    if (e.target.dataset.act === 'vol') BKSfx.store.put(Object.assign({}, sbRecs[n], { vol: +e.target.value / 100 })).then(sbLoad);
+  });
+  $('sbGrid').addEventListener('input', e => { if (e.target.dataset.act === 'vol') e.target.nextElementSibling.textContent = e.target.value; });
+  ['dragover', 'dragleave', 'drop'].forEach(ev => $('sbGrid').addEventListener(ev, e => {
+    const p = e.target.closest('.pad2'); if (!p) return; e.preventDefault();
+    p.classList.toggle('drop', ev === 'dragover');
+    if (ev === 'drop' && e.dataTransfer.files[0]) sbImport(+p.dataset.n, e.dataTransfer.files[0]);
+  }));
+  $('sbEdit').onclick = () => { sbEdit = !sbEdit; paintBoard(); };
+  $('sbStop').onclick = () => BKActions.run('sound.stop');
+  $('sbMaster').value = Math.round(sbMaster() * 100); $('sbMasterN').textContent = $('sbMaster').value;
+  $('sbMaster').oninput = e => { ls.set('bk-sfx-master', e.target.value / 100); $('sbMasterN').textContent = e.target.value; };
+  bc && bc.addEventListener('message', e => { const m = e.data; if (!m || m.type !== 'sfx-ack') return;
+    clearTimeout(pending.get(m.slot)); pending.delete(m.slot);
+    if (!m.ok) toast(m.reason === 'empty' ? 'That slot is empty' : 'OBS blocked the sound; click the BK Music source once (Interact)');
+    if (m.slot === 0) sbLive.clear(); else if (m.ended) sbLive.delete(m.slot); else if (m.ok) sbLive.add(m.slot);
+    if (!sbEdit) paintBoard(); });
+  for (let n = 1; n <= BKSfx.SLOTS; n++) BKActions.define('sound.' + n, { label: 'Sound ' + n, group: 'Soundboard', run: () => sbPlay(n) });
+  BKActions.define('sound.stop', { label: 'Stop sounds', group: 'Soundboard', run: () => { send({ type: 'sfx', action: 'stop' }, true); sbLive.clear(); paintBoard(); } });
+  $('sbSetup').onclick = async () => { try { const n = await BKActions.setupObs(); $('sbMsg').textContent = n ? `Added ${n} hotkey triggers to BK Hotkeys. Bind them below.` : 'Already set up. Bind them below.'; paintKeys(); } catch (e) { $('sbMsg').textContent = BKOBS.ready ? e.message : 'Connect the OBS link first (Replay tab → OBS link).'; } };
+  $('sbKeyList').innerHTML = [...Array(BKSfx.SLOTS).keys()].map(i => i + 1).concat(['stop']).map(n => `<div class="kl"><span><b>${n === 'stop' ? 'Stop sounds' : 'Sound ' + n}</b></span><kbd>${n === 'stop' ? 'Num 0' : n <= 9 ? 'Num ' + n : 'any free key'}</kbd>
+    <code>BK Hotkeys → Show “⚡ ${n === 'stop' ? 'Stop sounds [sound.stop]' : 'Sound ' + n + ' [sound.' + n + ']'}”</code></div>`).join('');
+  sbLoad();
 
   /* keyboard shortcuts (ignored while typing) */
   addEventListener('keydown', e => {
@@ -644,6 +749,8 @@
     else if (k === 'arrowleft') { mSend('prev'); toast('Previous track'); }
     else if (k === 'm') { mSend('mute'); toast('Mute'); }
     else if (k === 's') { tab('sound'); $('dSurprise').click(); }
+    else if (/^[1-9]$/.test(k)) BKActions.run('sound.' + k, null, 'key');
+    else if (k === '0') BKActions.run('sound.stop', null, 'key');
     else if (k === 'r') BKActions.run('replay.save', null, 'key');
     else if (k === 'p') BKActions.run('replay.play', null, 'key');
   });

@@ -15,7 +15,8 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 - `scripts/validate.py` (run it before finishing) and `scripts/build.py` (deploy step; do not edit casually).
 
 - `site/core/obs.js` (OBS WebSocket client, dock only), `core/actions.js` (every triggerable action + the OBS hotkey bridge:
-  add new hotkey features with `BKActions.define`, e.g. the soundboard), `core/replay.js` (instant replay), `scenes/replay.html`.
+  add new hotkey features with `BKActions.define`, e.g. the soundboard), `core/replay.js` (instant replay), `scenes/replay.html`,
+  `core/sfx.js` (soundboard: sounds in IndexedDB, played by the music source; slot actions `sound.1`…`sound.10`, `sound.stop`).
   The WebSocket password lives only in the dock's localStorage; never write it to a file.
 
 ## Rules
