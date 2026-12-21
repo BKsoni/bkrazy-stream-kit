@@ -68,11 +68,60 @@
   const widgets = Object.assign({}, cfg.widgets);
   let layout, layoutName, camSide = BK.camSide;
 
+  /* ---------- face cam size: small | medium | big (each orientation remembers its own) ---------- */
+  const SIZES = ['small', 'medium', 'big'];
+  const normS = v => { v = String(v || '').toLowerCase(); return /^s/.test(v) ? 'small' : /^m/.test(v) ? 'medium' : /^(b|l)/.test(v) ? 'big' : null; };
+  const sizeKey = () => 'bk-camsize-' + BK.orient;
+  const readSize = () => normS(new URLSearchParams(location.search).get('camsize'))
+    || normS((function () { try { return localStorage.getItem(sizeKey()); } catch (_) { return null; } })())
+    || normS(BK.orient === 'h' ? cfg.camSize : cfg.camSizeVertical) || (BK.orient === 'h' ? 'medium' : 'small');
+  let camSize = readSize();
+
+  /* grows the face cam for the chosen size and moves whatever sits next to it; works on a copy of the layout */
+  function sizeLayout(l, name) {
+    const k = Math.max(0, SIZES.indexOf(camSize)), css = document.documentElement.style;
+    ['--rail-w', '--rail-gw', '--rail-bar', '--cam-h', '--duo-gap', '--duo-gy', '--duo-ph', '--duo-sx', '--duo-sw', '--duo-sh'].forEach(v => css.removeProperty(v));
+    if (!k) return l;
+    const c = Object.assign({}, l.cam), g = Object.assign({}, l.game), hd = JSON.parse(JSON.stringify(l.hud || {})), chat = l.chat && Object.assign({}, l.chat);
+    const out = Object.assign({}, l, { cam: c, game: g, hud: hd, chat });
+    const even = n => Math.round(n / 2) * 2;
+    if (BK.orient !== 'h') {                                   // vertical: cam gets taller, gameplay gives up the same height
+      const d = Math.min(even(l.cam.h * [0, .12, .25][k]), Math.max(0, l.game.h - 420));
+      c.h += d; g.y += d; g.h -= d;
+      return out;
+    }
+    if (name === 'rail') {                                     // wider right rail; the 16:9 game shrinks and the bars grow with it
+      const R = [480, 540, 600][k], gw = 1920 - R, gh = even(gw * 9 / 16), bar = Math.round((1080 - gh) / 2);
+      Object.assign(c, { x: gw, y: 0, w: R, h: even(R * 9 / 16) }); Object.assign(g, { x: 0, y: bar, w: gw, h: gh });
+      const q = (hd.quest = Object.assign({}, hd.quest, { x: gw + 24, y: c.h + 24, w: R - 48 }));
+      if (chat) Object.assign(chat, { x: gw + 24, y: q.y + 176, w: R - 48, h: 1048 - (q.y + 176) });
+      if (hd.np) hd.np.x = Math.min(hd.np.x, gw - 360);
+      if (hd.alerts) hd.alerts.x = Math.round((gw - hd.alerts.w) / 2);
+      if (hd.band) hd.band.w = gw - 2 * hd.band.x;
+      css.setProperty('--rail-w', R + 'px'); css.setProperty('--rail-gw', gw + 'px'); css.setProperty('--rail-bar', bar + 'px'); css.setProperty('--cam-h', c.h + 'px');
+      return out;
+    }
+    if (name === 'duo') {                                      // cam takes more of the width, gameplay is centred next to it
+      const cw = [880, 1000, 1100][k], ch = even(cw * 9 / 16), gw = 1760 - cw, gh = even(gw * 9 / 16), top = l.cam.y;
+      Object.assign(c, { w: cw, h: ch }); Object.assign(g, { x: c.x + cw + 40, w: gw, h: gh, y: top + Math.round((ch - gh) / 2) });
+      const qy = top + ch + 49;
+      if (hd.quest) Object.assign(hd.quest, { y: qy, w: cw });
+      if (hd.alerts) Object.assign(hd.alerts, { x: g.x, y: qy, w: gw });
+      css.setProperty('--duo-ph', ch + 'px');
+      return out;
+    }
+    const s = [1, 1.25, 1.5][k], right = l.cam.x + l.cam.w, bottom = l.cam.y + l.cam.h;   // arcade, cinema and custom layouts: grow from the outer corner
+    c.w = even(l.cam.w * s); c.h = even(c.w * l.cam.h / l.cam.w); c.x = right - c.w; c.y = bottom - c.h;
+    if (hd.band && hd.band.x === l.cam.x) { hd.band.x = c.x; hd.band.w = c.w; }
+    return out;
+  }
+
   /* ---------- layout ---------- */
   function place(el, r) { Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); }
   function applyLayout(name) {
     layoutName = cfg.layouts[name] ? name : Object.keys(cfg.layouts)[0];
-    layout = mirror(cfg.layouts[layoutName] || cfg.layouts.split || Object.values(cfg.layouts)[0]);
+    layout = mirror(sizeLayout(cfg.layouts[layoutName] || cfg.layouts.split || Object.values(cfg.layouts)[0], layoutName));
+    chromeVars();
     const { cam, game } = layout;
     place($('#cam'), cam); place($('#game'), game);
     place($('#phCam'), cam); place($('#phGame'), game);
@@ -90,6 +139,17 @@
       $('#alerts').style.top = '36px';
     }
     applyWidgets(); drawGuides();
+  }
+
+  /* the duo frame is drawn from the final (possibly mirrored) rects so the dark bars line up with both panes */
+  function chromeVars() {
+    if (BK.orient !== 'h' || layoutName !== 'duo') return;
+    const css = document.documentElement.style, { cam, game } = layout, L = cam.x < game.x ? cam : game, G = game;
+    css.setProperty('--duo-gap', (L.x + L.w) + 'px');
+    css.setProperty('--duo-gy', Math.min(cam.y, game.y) + 'px');
+    css.setProperty('--duo-sx', G.x + 'px'); css.setProperty('--duo-sw', G.w + 'px');
+    css.setProperty('--duo-sh', Math.max(0, G.y - Math.min(cam.y, game.y)) + 'px');
+    if (!css.getPropertyValue('--duo-ph')) css.setProperty('--duo-ph', cam.h + 'px');
   }
 
   /* cam on the left = the same layout flipped across the middle of the 1920 canvas */
@@ -205,6 +265,7 @@
     if (msg.type === 'alert') alert(msg);
     if (msg.type === 'widget') { widgets[msg.name] = !!msg.on; applyWidgets(); }
     if (msg.type === 'layout' && (msg.scene || 'live') === 'live') applyLayout(msg.name);
+    if (msg.type === 'camsize' && (!msg.orient || msg.orient === BK.orient)) { camSize = normS(msg.value) || camSize; applyLayout(layoutName); }
     if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }
     if (msg.type === 'goal') setGoal(msg);
     if (msg.type === 'subs') buildRotator();

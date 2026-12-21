@@ -109,12 +109,12 @@ html[data-orient="h"] .lv-alert-main em { color: var(--accent); }
 /* ---------- LIVE: rail layout chrome (top bar, bottom bar, right rail) ---------- */
 html[data-layout="rail"][data-scene="live"] #fg::before { content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(180deg, #0b0b10, #12111b) 0 0 / 1440px 135px no-repeat,
-    linear-gradient(180deg, #12111b, #0b0b10) 0 945px / 1440px 135px no-repeat,
-    linear-gradient(180deg, #0e0d16, #0b0b10) 1440px 270px / 480px 810px no-repeat,
-    linear-gradient(90deg, transparent, var(--accent), transparent) 0 133px / 1440px 3px no-repeat,
-    linear-gradient(90deg, transparent, var(--accent), transparent) 0 945px / 1440px 3px no-repeat,
-    linear-gradient(180deg, transparent, var(--accent), transparent) 1438px 0 / 3px 1080px no-repeat; }
+    linear-gradient(180deg, #0b0b10, #12111b) 0 0 / var(--rail-gw, 1440px) var(--rail-bar, 135px) no-repeat,
+    linear-gradient(180deg, #12111b, #0b0b10) 0 calc(1080px - var(--rail-bar, 135px)) / var(--rail-gw, 1440px) var(--rail-bar, 135px) no-repeat,
+    linear-gradient(180deg, #0e0d16, #0b0b10) var(--rail-gw, 1440px) var(--cam-h, 270px) / var(--rail-w, 480px) calc(1080px - var(--cam-h, 270px)) no-repeat,
+    linear-gradient(90deg, transparent, var(--accent), transparent) 0 calc(var(--rail-bar, 135px) - 2px) / var(--rail-gw, 1440px) 3px no-repeat,
+    linear-gradient(90deg, transparent, var(--accent), transparent) 0 calc(1080px - var(--rail-bar, 135px)) / var(--rail-gw, 1440px) 3px no-repeat,
+    linear-gradient(180deg, transparent, var(--accent), transparent) calc(var(--rail-gw, 1440px) - 2px) 0 / 3px 1080px no-repeat; }
 html[data-layout="rail"] .hd-player { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-layout="rail"] .hd-player::before, html[data-layout="rail"] .hd-player::after { display: none; }
 html[data-layout="rail"] .lv-band-row, html[data-layout="rail"] .hd-slots li { background: rgba(255,255,255,.05); box-shadow: none; }
@@ -220,12 +220,16 @@ html[data-layout="cinema"] .hd-camtag { top: -34px; }
    LAYOUT: DUO — cam and game side by side (reactions, watch-alongs, chatting)
    ========================================================================== */
 html[data-layout="duo"][data-scene="live"] #fg::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  --duo-top: var(--duo-gy, 168px); --duo-bot: calc(var(--duo-gy, 168px) + var(--duo-ph, 495px));
   background:
-    linear-gradient(180deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 75%, #000)) 0 0 / 1920px 168px no-repeat,
-    linear-gradient(0deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 75%, #000)) 0 663px / 1920px 417px no-repeat,
-    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 0 168px / 60px 495px no-repeat,
-    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 940px 168px / 40px 495px no-repeat,
-    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 1860px 168px / 60px 495px no-repeat; }
+    linear-gradient(180deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 75%, #000)) 0 0 / 1920px var(--duo-top) no-repeat,
+    linear-gradient(0deg, var(--bg-1, #0a0a10), color-mix(in srgb, var(--bg-2, #17122c) 75%, #000)) 0 var(--duo-bot) / 1920px calc(1080px - var(--duo-bot)) no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 0 var(--duo-top) / 60px var(--duo-ph, 495px) no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) var(--duo-gap, 940px) var(--duo-top) / 40px var(--duo-ph, 495px) no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) 1860px var(--duo-top) / 60px var(--duo-ph, 495px) no-repeat,
+    /* when the gameplay is shorter than the cam, fill the bars above and below it */
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) var(--duo-sx, 980px) var(--duo-top) / var(--duo-sw, 880px) var(--duo-sh, 0px) no-repeat,
+    linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) var(--duo-sx, 980px) calc(var(--duo-bot) - var(--duo-sh, 0px)) / var(--duo-sw, 880px) var(--duo-sh, 0px) no-repeat; }
 html[data-layout="duo"] #game { box-shadow: 0 0 0 2px var(--h-line), 0 14px 44px rgba(0,0,0,.55); }
 html[data-layout="duo"] .hd-camtag { top: -34px; }
 html[data-layout="duo"] .lv-band { flex-direction: row; align-items: center; }

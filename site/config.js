@@ -78,6 +78,10 @@ window.BK_CONFIG = {
   layoutHorizontal: 'arcade',
   /* Which side the face cam sits on: 'right' | 'left'. The control panel (Look tab) mirrors the whole HUD in one click. */
   camSide: 'right',
+  /* Face cam size: 'small' | 'medium' | 'big'. Change it any time from the control panel (Look tab).
+     small = the original size. Horizontal and vertical remember their own choice. */
+  camSize: 'medium',
+  camSizeVertical: 'small',
   layoutsHorizontal: {
     /* gameplay fills the screen, HUD floats on top, cam docked in a corner */
     arcade: {
