@@ -95,9 +95,9 @@
   const mmss = s => `-${BK.pad(Math.floor(s / 60))}:${BK.pad(Math.floor(s % 60))}`;
   function info(m) {
     const slow = m.speed && m.speed < 100;
-    $('#num').textContent = '#' + (m.n || 1);
+    $('#num').textContent = m.n ? '#' + m.n : '';
     $('#speed').hidden = !slow; $('#speed').textContent = slow ? `${m.speed / 100}× SLOW-MO` : '';
-    $('#sub').textContent = `#${m.n || 1}${slow ? ' · ' + m.speed / 100 + '× SLOW-MO' : ''}${m.left ? ' · ' + m.left + ' MORE' : ''}`;
+    $('#sub').textContent = slow ? `${m.speed / 100}× SLOW-MO` : 'LATEST CLIP';
     $('#cap').textContent = m.caption || '';
   }
   function prep(m) { clear(); info(m); rp.className = ''; void rp.offsetWidth; rp.className = 'punch'; }
@@ -123,7 +123,7 @@
       // ?demo=1 loops the whole sequence so it can be previewed in a normal browser
       if (BK.flags.demo || new URLSearchParams(location.search).get('demo')) {
         $('#demo').hidden = false;
-        const loop = () => { const m = { n: 3, left: 2, speed: 50, caption: 'WHAT A SHOT!', ms: 7000 };
+        const loop = () => { const m = { speed: 50, caption: 'WHAT A SHOT!', ms: 7000 };
           prep(m); setTimeout(() => start(m), 900); setTimeout(end, 900 + 7000 - 600); };
         loop(); setInterval(loop, 10500);
       }

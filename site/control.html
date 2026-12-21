@@ -271,9 +271,7 @@
     <button id="rpPlay"><b>▶ Play</b><small id="rpPlaySub">0 ready</small></button>
   </div>
   <div class="rp-state" id="rpState"></div>
-  <h2>Replay stack <span class="off" style="color:#9a9aa6">newest plays first</span></h2>
-  <div class="tl" id="rpList"></div>
-  <div class="row"><button id="rpAgain">↻ Play last again</button><button id="rpClear">Clear stack</button></div>
+  <p class="note" id="rpLatest" style="margin-top:8px"></p>
   <h2>Show</h2><div class="row" id="rpSec"></div>
   <h2>Speed</h2><div class="row" id="rpSpeed"></div>
   <h2>Clip sound</h2><div class="row" id="rpSound"></div>
@@ -615,36 +613,27 @@
     } else w.hidden = true;
   }
   /* ---------- instant replay + OBS link ---------- */
-  const RKEYS = { 'replay.save': 'Mouse 5 or F9', 'replay.play': 'F10 (again = stop)', 'replay.again': 'Shift+F10', 'replay.stop': 'optional' };
+  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)' };
   BKReplay.init({ send, toast, notify: () => paintReplay() });
   BKActions.bridge();
   BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
   bc && bc.addEventListener('message', e => { const m = e.data; if (m && m.type === 'action' && m.id) BKActions.run(m.id, m.arg, 'bus'); });
   const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
   function paintReplay() {
-    const st = BKReplay.stack, o = BKReplay.opts(), link = BKOBS.status();
-    $('rpSaveSub').textContent = `last ${o.seconds} s`;
+    const L = BKReplay.latest, o = BKReplay.opts(), link = BKOBS.status();
+    $('rpSaveSub').textContent = `last ${o.seconds} s · replaces the old one`;
     $('rpPlay').querySelector('b').textContent = BKReplay.busy ? '■ Stop' : '▶ Play';
-    $('rpPlaySub').textContent = BKReplay.busy ? 'back to your scene' : `${st.length} ready`;
-    $('rpPlay').disabled = !BKReplay.busy && !st.length;
-    $('rpAgain').disabled = BKReplay.busy || !BKReplay.last;
-    $('rpList').innerHTML = st.length ? st.map((r, i) => ({ r, i })).reverse().map(({ r, i }, k) =>
-      `<div data-i="${i}"><span><b>${k ? '' : '▶ '}#${i + 1}</b> · ${ago(r.t)}</span><span><small>${esc(String(r.path).split(/[\\/]/).pop())}</small><button class="x" data-del="${i}" title="Remove">✕</button></span></div>`).join('')
-      : '<div class="empty" style="cursor:default">No replays yet. Press your Save hotkey after a big moment.</div>';
+    $('rpPlaySub').textContent = BKReplay.busy ? 'back to your scene' : L ? 'latest replay' : 'nothing saved yet';
+    $('rpPlay').disabled = !BKReplay.busy && !L;
+    $('rpLatest').innerHTML = L ? `Latest replay saved <b>${ago(L.t)}</b>. Play shows it; press Play again while it runs to stop.` : 'No replay yet. Press your Save key after a big moment.';
     const buf = BKReplay.buffer;
     $('rpState').innerHTML = `<span class="${link.ready ? 'ok' : 'bad'}">${link.ready ? '● OBS linked' : '○ OBS not linked'}</span>`
       + (link.ready ? `<span class="${buf ? 'ok' : 'bad'}">${buf ? '● Replay buffer on' : '○ Replay buffer off'}</span>` : '');
     $('obsSum').textContent = link.ready ? '· connected' : link.state === 'off' ? '· off' : '· ' + (link.error || link.state);
     $('obsSum').style.color = link.ready ? '#c6ff3d' : '#f9a825';
   }
-  $('rpList').onclick = e => {
-    const del = e.target.closest('[data-del]'); if (del) { BKReplay.remove(+del.dataset.del); return; }
-    const row = e.target.closest('[data-i]'); if (row) BKReplay.play(+row.dataset.i).catch(err => toast(err.message));
-  };
   $('rpSave').onclick = () => BKActions.run('replay.save');
   $('rpPlay').onclick = () => BKActions.run('replay.play');
-  $('rpAgain').onclick = () => BKActions.run('replay.again');
-  $('rpClear').onclick = () => { BKReplay.clear(); toast('Stack cleared (files stay in your OBS recordings folder)'); };
   const seg = (wrap, items, cur, fn) => items.forEach(([v, l]) => $(wrap).appendChild(btn(l, b => { exclusive($(wrap), b); fn(v); }, v === cur)));
   { const o = BKReplay.opts();
     seg('rpSec', [[15, 'Last 15 s'], [30, 'Last 30 s']], o.seconds, v => BKReplay.set('seconds', v));
