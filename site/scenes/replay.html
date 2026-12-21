@@ -24,6 +24,7 @@
 
   .rp-logo { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); display: grid; place-items: center; text-align: center;
     transition: opacity .3s, transform .45s cubic-bezier(.5,0,.2,1); }
+  #rp.fast .rp-sh { transition-duration: .25s; } #rp.fast .rp-logo { transition-duration: .15s; }
   #rp.open .rp-logo { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
   .rp-ring { position: absolute; width: 560px; height: 560px; border-radius: 50%; border: 6px dashed color-mix(in srgb, var(--accent) 55%, transparent); animation: rpSpin 9s linear infinite; }
   .rp-ring::after { content: ''; position: absolute; inset: 34px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -113,12 +114,12 @@
     timers.push(tick);
     if (m.caption) { later(() => $('#cap').classList.add('on'), ms * .35); later(() => $('#cap').classList.remove('on'), ms * .35 + 2600); }
   }
-  function end() { clear(); $('#cap').classList.remove('on'); rp.className = ''; }
+  function end(m) { clear(); $('#cap').classList.remove('on'); rp.className = m && m.fast ? 'fast' : ''; }
 
   BK.boot({
     scene: 'replay', background: false,
     ready() {
-      BK.on(m => { if (m.type !== 'replay') return; if (m.action === 'prep') prep(m); if (m.action === 'start') start(m); if (m.action === 'end') end(); });
+      BK.on(m => { if (m.type !== 'replay') return; if (m.action === 'prep') prep(m); if (m.action === 'start') start(m); if (m.action === 'end') end(m); });
       // ?demo=1 loops the whole sequence so it can be previewed in a normal browser
       if (BK.flags.demo || new URLSearchParams(location.search).get('demo')) {
         $('#demo').hidden = false;

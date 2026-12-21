@@ -176,7 +176,7 @@
 
   <!-- ---- soundboard ---- -->
   <div class="sub" data-sub="board">
-    <div class="sb-top"><b>Soundboard</b><span class="off" id="sbHint" style="color:#9a9aa6">tap = play on stream</span><button id="sbEdit">✎ Edit</button></div>
+    <div class="sb-top"><b>Soundboard</b><span class="off" id="sbHint" style="color:#9a9aa6">tap = play · tap again = stop</span><button id="sbEdit">✎ Edit</button></div>
     <div class="sb-grid" id="sbGrid"></div>
     <div class="sb-ctl"><button id="sbStop">■ Stop</button><span>🔈</span><input id="sbMaster" type="range" min="0" max="100"><span id="sbMasterN"></span></div>
     <input type="file" id="sbFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
@@ -615,7 +615,7 @@
     } else w.hidden = true;
   }
   /* ---------- instant replay + OBS link ---------- */
-  const RKEYS = { 'replay.save': 'Mouse 5 or F9', 'replay.play': 'F10', 'replay.again': 'Shift+F10' };
+  const RKEYS = { 'replay.save': 'Mouse 5 or F9', 'replay.play': 'F10 (again = stop)', 'replay.again': 'Shift+F10', 'replay.stop': 'optional' };
   BKReplay.init({ send, toast, notify: () => paintReplay() });
   BKActions.bridge();
   BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
@@ -624,8 +624,9 @@
   function paintReplay() {
     const st = BKReplay.stack, o = BKReplay.opts(), link = BKOBS.status();
     $('rpSaveSub').textContent = `last ${o.seconds} s`;
-    $('rpPlaySub').textContent = BKReplay.busy ? 'playing…' : `${st.length} ready`;
-    $('rpPlay').disabled = BKReplay.busy || !st.length;
+    $('rpPlay').querySelector('b').textContent = BKReplay.busy ? '■ Stop' : '▶ Play';
+    $('rpPlaySub').textContent = BKReplay.busy ? 'back to your scene' : `${st.length} ready`;
+    $('rpPlay').disabled = !BKReplay.busy && !st.length;
     $('rpAgain').disabled = BKReplay.busy || !BKReplay.last;
     $('rpList').innerHTML = st.length ? st.map((r, i) => ({ r, i })).reverse().map(({ r, i }, k) =>
       `<div data-i="${i}"><span><b>${k ? '' : '▶ '}#${i + 1}</b> · ${ago(r.t)}</span><span><small>${esc(String(r.path).split(/[\\/]/).pop())}</small><button class="x" data-del="${i}" title="Remove">✕</button></span></div>`).join('')
@@ -677,7 +678,7 @@
   const pending = new Map();
   function sbPlay(slot) {
     if (!sbRecs[slot]) return sbAdd(slot);
-    send({ type: 'sfx', action: 'play', slot, master: sbMaster() }, true);
+    send({ type: 'sfx', action: 'toggle', slot, master: sbMaster() }, true);   // playing → stops it, otherwise starts it
     clearTimeout(pending.get(slot)); pending.set(slot, setTimeout(() => toast('No sound: the BK Music source is not running in OBS'), 1500));
   }
   function sbAdd(slot) { sbPick = slot; $('sbFile').value = ''; $('sbFile').click(); }
@@ -689,13 +690,13 @@
   function paintBoard() {
     const g = $('sbGrid'); g.style.display = sbEdit ? 'block' : '';
     $('sbEdit').textContent = sbEdit ? '✓ Done' : '✎ Edit'; $('sbEdit').classList.toggle('on', sbEdit);
-    $('sbHint').textContent = sbEdit ? 'rename, volume, replace, remove' : 'tap = play on stream';
+    $('sbHint').textContent = sbEdit ? 'rename, volume, replace, remove' : 'tap = play · tap again = stop';
     const slots = [...Array(BKSfx.SLOTS).keys()].map(i => i + 1);
     if (!sbEdit) {
       // show filled pads plus one empty pad to add the next sound (never more than one empty, keeps it small)
       const filled = slots.filter(n => sbRecs[n]), next = slots.find(n => !sbRecs[n]);
       g.innerHTML = [...filled, ...(next ? [next] : [])].map(n => sbRecs[n]
-        ? `<div class="pad2 ${sbLive.has(n) ? 'live' : ''}" data-n="${n}" title="Play on stream · hotkey ${SKEYS(n)}"><span class="n">${n}</span><span class="nm">${esc(sbRecs[n].name)}</span></div>`
+        ? `<div class="pad2 ${sbLive.has(n) ? 'live' : ''}" data-n="${n}" title="Tap to play on stream, tap again to stop · hotkey ${SKEYS(n)}"><span class="n">${n}</span><span class="nm">${esc(sbRecs[n].name)}</span></div>`
         : `<div class="pad2 empty" data-n="${n}" title="Add a sound (or drop an audio file here)"><span class="n">${n}</span><span class="nm">＋ Add sound</span></div>`).join('');
     } else {
       g.innerHTML = slots.filter(n => sbRecs[n]).map(n => `<div class="sb-ed" data-n="${n}"><span class="n">${n}</span>

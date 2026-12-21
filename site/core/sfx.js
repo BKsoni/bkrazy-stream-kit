@@ -2,7 +2,7 @@
    Files you import in the dock are stored in this browser's IndexedDB (inside OBS every source and dock share it),
    so nothing is uploaded and no file paths are needed. The BK Music source plays them, so they land in OBS audio,
    and the music dips under them.
-   Bus:  dock → {type:'sfx', action:'play', slot, master} | {type:'sfx', action:'stop'}
+   Bus:  dock → {type:'sfx', action:'toggle'|'play', slot, master} | {type:'sfx', action:'stop'}
          player → {type:'sfx-ack', slot, ok, reason} */
 (function () {
   const SLOTS = 10, MAX_MB = 8;
@@ -44,8 +44,12 @@
       try { await a.play(); BK.send({ type: 'sfx-ack', slot, ok: true, name: rec.name }); }
       catch (e) { playing.delete(slot); settle(); BK.send({ type: 'sfx-ack', slot, ok: false, reason: 'blocked' }); }
     }
+    function stopOne(slot) { const a = playing.get(slot); if (!a) return; a.pause(); playing.delete(slot); settle(); BK.send({ type: 'sfx-ack', slot, ok: true, ended: true }); }
     function stop() { playing.forEach(a => a.pause()); playing.clear(); settle(); BK.send({ type: 'sfx-ack', slot: 0, ok: true, ended: true }); }
-    BK.on(m => { if (m.type !== 'sfx') return; if (m.action === 'play') play(+m.slot, m.master); if (m.action === 'stop') stop(); });
+    BK.on(m => { if (m.type !== 'sfx') return; if (m.action === 'play') play(+m.slot, m.master);
+      if (m.action === 'toggle') { if (playing.has(+m.slot)) stopOne(+m.slot); else play(+m.slot, m.master); }   // same key: start, press again: stop
+      if (m.action === 'stop') stop();
+    });
   }
 
   window.BKSfx = { SLOTS, MAX_MB, store, importFile, player };
