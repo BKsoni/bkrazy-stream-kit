@@ -110,3 +110,11 @@ with `&guides=1` to read the exact positions and sizes.
 The control panel has a **Chat** tab: layout (split / bigcam horizontal, stack / bigcam vertical), the topic card,
 emoji reactions that float across the scene, and a “gameplay starts in” countdown. Live-scene layouts now live in the
 **Live** tab, so each stage scene has its own.
+
+### Browser source size (important)
+
+Set each browser source's **Width** and **Height** in its Properties to match the orientation — 1920 × 1080 for
+horizontal, 1080 × 1920 for vertical — and then use **Fit to screen** on the canvas. Dragging the source to the
+right size on the canvas is not the same thing: the page still renders at the size in Properties and gets scaled.
+
+If a source is the wrong size the control panel now says so, and the live overlay stays transparent either way.

@@ -398,6 +398,8 @@
     root.dataset.scene = ctx.scene;
     if (flags.still) root.classList.add('bk-still');
     if (flags.preview) root.classList.add('bk-preview');
+    // OBS browser sources must stay see-through: never letterbox inside OBS
+    if (typeof obsstudio !== 'undefined') root.classList.add('bk-obs');
     if (innerWidth !== W || innerHeight !== H) root.classList.add('bk-windowed');
     fitStage();
     if (!$('link[rel~="icon"]')) document.head.appendChild(h('link', { rel: 'icon', href: ROOT + 'assets/brand/logo-192.png' + VQ }));
@@ -407,7 +409,7 @@
     ctx.ready && ctx.ready();
     nowPlaying(); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
     // heartbeat: lets the control panel show which OBS sources it can actually reach
-    const hb = () => send({ type: 'hb', scene: ctx.scene, orient: ORIENT }, true); hb(); setInterval(hb, 4000);
+    const hb = () => send({ type: 'hb', scene: ctx.scene, orient: ORIENT, vw: innerWidth, vh: innerHeight, want: W + 'x' + H }, true); hb(); setInterval(hb, 4000);
     autoUpdate();
     requestAnimationFrame(() => root.classList.add('bk-in'));
   }
