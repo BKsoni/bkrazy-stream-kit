@@ -33,12 +33,18 @@
   (params.get('show') || '').split(',').filter(Boolean).forEach(n => cfg.widgets[n] = true);
   (params.get('hide') || '').split(',').filter(Boolean).forEach(n => cfg.widgets[n] = false);
   /* ---------- orientation: vertical 1080x1920 or horizontal 1920x1080 ----------
-     Who wins:  ?orientation= in the URL  >  the switch in the control panel (stored in this browser)  >  config.js.
+     Who wins:  ?orientation= in the URL  >  inside OBS, a source sized exactly 1080x1920 / 1920x1080  >  the switch in the control panel (stored in this browser)  >  config.js.
      'auto' follows the shape of the OBS source. The page re-reads this on every load, so a switch = a reload. */
   const normO = v => { v = String(v || '').toLowerCase(); return /^(h|land)/.test(v) ? 'h' : /^(v|port)/.test(v) ? 'v' : /^a/.test(v) ? 'auto' : null; };
   const storedO = () => { try { return localStorage.getItem('bk-orient'); } catch (_) { return null; } };
   const ORIENT = (function () {
-    let o = normO(params.get('orientation') || params.get('o')) || normO(storedO()) || normO(base.orientation) || 'v';
+    const fromUrl = normO(params.get('orientation') || params.get('o'));
+    /* Inside OBS a source that is exactly one canvas size IS that orientation. The panel's switch is stored in OBS's
+       shared browser storage, which every profile and scene collection sees, so it must not override a 1080x1920
+       source in the vertical profile just because the horizontal profile was switched (and vice versa). */
+    const sized = innerWidth === 1080 && innerHeight === 1920 ? 'v' : innerWidth === 1920 && innerHeight === 1080 ? 'h' : null;
+    if (!fromUrl && sized && typeof obsstudio !== 'undefined') return sized;
+    let o = fromUrl || normO(storedO()) || normO(base.orientation) || 'v';
     if (o === 'auto') o = innerWidth > innerHeight ? 'h' : 'v';
     return o;
   })();
