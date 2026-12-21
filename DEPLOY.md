@@ -138,7 +138,7 @@ Save the last 15 or 30 seconds with a hotkey while you play, then show it later 
    - *Show "⚡ Play last replay again [replay.again]"* (optional, e.g. **Shift+F10**).
 
 Press Save after a big moment; "Replay saved" pops on the live overlay and the clip goes on the stack. Press Play and the
-newest clip runs, then OBS cuts back to the scene you were on. The Replay tab also sets 15 s / 30 s, slow-mo and clip sound.
+newest clip runs, then OBS cuts back to the scene you were on. Press Play again while a replay runs to stop it early (it snaps shut and cuts back right away). The Replay tab also sets 15 s / 30 s, slow-mo and clip sound.
 Avoid **F12**: it's Steam's screenshot key, so in Steam games like PUBG it would also take a screenshot.
 OBS hotkeys don't swallow the key, so the game receives it too; pick keys the game doesn't use.
 
@@ -151,7 +151,7 @@ New hotkey actions (a future soundboard, for example) are added in code with `BK
 Up to 10 of your own sounds, played through the **BK Music** source so they reach the stream (the music dips under them).
 
 - **Add:** tap **＋ Add sound** and pick an audio file (mp3, wav, ogg, m4a; under 8 MB), or drop a file onto a pad.
-- **Play:** tap a pad. With the dock focused, keys **1–9** play slots and **0** stops.
+- **Play:** tap a pad (or press its hotkey); tap or press again while it plays to stop it. With the dock focused, keys **1–9** play slots and **0** stops.
 - **Edit:** **✎ Edit** to rename, set each sound's volume, 🎧 preview (only you hear it), ⇄ replace the file, or ✕ remove.
 - **Hotkeys in-game:** with the OBS link connected (Replay tab), open **Hotkeys** on the Board and click **Add sound hotkeys
   to OBS** once. Then in OBS → Settings → Hotkeys → **BK Hotkeys** bind *Show "⚡ Sound 1 [sound.1]"* … and *Stop sounds*.

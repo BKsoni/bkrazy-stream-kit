@@ -59,8 +59,13 @@
   }
 
   /* ---- play ---- */
+  /* press the play key again while a replay runs → stop it and cut back to where it was started from */
+  let abort = null, aborted = false;
+  function stop() { if (!busy) return false; aborted = true; abort && abort(); return true; }
+  const STOPPED = new Error('stopped');
   async function play(index) {
-    if (busy) return;
+    if (busy) { stop(); return; }
+    aborted = false;
     if (!OBS().ready) throw new Error('Connect OBS first');
     let item;
     if (index === 'again') item = lastPlayed;
@@ -70,32 +75,39 @@
     changed(); busy = true; notify();
     const o = OBS(), { seconds, speed, sound } = opts();
     let back;
+    const stopped = new Promise(r => { abort = r; });
+    const step = async p => { const v = await p; if (aborted) throw STOPPED; return v; };   // bail out between OBS calls
+    lastPlayed = Object.assign({}, item, { n: (lastPlayed && lastPlayed.n || 0) + 1 }); store.set('last', lastPlayed);   // "play again" works even if stopped
     try {
       const cur = await o.call('GetCurrentProgramScene'); back = cur.sceneName || cur.currentProgramSceneName;
       if (back === SCENE) back = store.get('back', null);
       const cap = cfg.captions[Math.floor(Math.random() * cfg.captions.length)] || '';
-      const info = { n: (lastPlayed && lastPlayed.n || 0) + 1, left: stack.length, speed, caption: cap };
-      await o.call('SetInputSettings', { inputName: VIDEO, inputSettings: { local_file: item.path, is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: true, speed_percent: speed } });
-      await o.call('SetInputMute', { inputName: VIDEO, inputMuted: !sound });
+      const info = { n: lastPlayed.n, left: stack.length, speed, caption: cap };
+      await step(o.call('SetInputSettings', { inputName: VIDEO, inputSettings: { local_file: item.path, is_local_file: true, looping: false, restart_on_activate: false, close_when_inactive: true, speed_percent: speed } }));
+      await step(o.call('SetInputMute', { inputName: VIDEO, inputMuted: !sound }));
       send(Object.assign({ type: 'replay', action: 'prep' }, info));   // overlay shows the closed shutters + logo
       store.set('back', back);
-      await o.call('SetCurrentProgramScene', { sceneName: SCENE });
-      await o.call('TriggerMediaInputAction', { inputName: VIDEO, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' });
+      await step(o.call('SetCurrentProgramScene', { sceneName: SCENE }));
+      await step(o.call('TriggerMediaInputAction', { inputName: VIDEO, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' }));
       let dur = 0;
-      for (let i = 0; i < 30 && !dur; i++) { await sleep(100); dur = (await o.call('GetMediaInputStatus', { inputName: VIDEO })).mediaDuration || 0; }
+      for (let i = 0; i < 30 && !dur; i++) { await step(sleep(100)); dur = (await o.call('GetMediaInputStatus', { inputName: VIDEO })).mediaDuration || 0; }
       if (!dur) throw new Error('OBS could not open the replay file');
       const from = Math.max(0, dur - seconds * 1000);
-      if (from > 0) await o.call('SetMediaInputCursor', { inputName: VIDEO, mediaCursor: from });
+      if (from > 0) await step(o.call('SetMediaInputCursor', { inputName: VIDEO, mediaCursor: from }));
       const ms = Math.round((dur - from) * 100 / speed);
       send(Object.assign({ type: 'replay', action: 'start', ms }, info));
-      lastPlayed = Object.assign({}, item, { n: info.n }); store.set('last', lastPlayed);
-      await Promise.race([sleep(Math.max(1500, ms - 650)), new Promise(r => { const off = o.on('MediaInputPlaybackEnded', d => { if (d.inputName === VIDEO) { off(); r(); } }); })]);
+      await Promise.race([stopped, sleep(Math.max(1500, ms - 650)), new Promise(r => { const off = o.on('MediaInputPlaybackEnded', d => { if (d.inputName === VIDEO) { off(); r(); } }); })]);
+      if (aborted) throw STOPPED;
       send({ type: 'replay', action: 'end' });                       // shutters close over the last frames
       await sleep(700);
+    } catch (e) {
+      if (e !== STOPPED) throw e;
+      send({ type: 'replay', action: 'end', fast: true });           // stopped by the key: snap the shutters shut
+      await sleep(350);
     } finally {
       if (back) await o.call('SetCurrentProgramScene', { sceneName: back }).catch(() => {});
       o.call('TriggerMediaInputAction', { inputName: VIDEO, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP' }).catch(() => {});
-      busy = false; notify();
+      busy = false; abort = null; notify();
     }
   }
 
@@ -105,13 +117,14 @@
     A.define('replay.save', { label: 'Save replay', group: 'Replay', native: 'Replay Buffer → Save Replay', run: () => save().catch(err) });
     A.define('replay.play', { label: 'Play replay', group: 'Replay', run: () => play().catch(err) });
     A.define('replay.again', { label: 'Play last replay again', group: 'Replay', run: () => play('again').catch(err) });
+    A.define('replay.stop', { label: 'Stop replay', group: 'Replay', run: () => { stop(); } });
     OBS().on('ReplayBufferSaved', d => push(d.savedReplayPath));
     OBS().on('ReplayBufferStateChanged', d => { bufferOn = !!d.outputActive; notify(); });
     OBS().onStatus(s => { if (s.ready) OBS().call('GetReplayBufferStatus').then(r => { bufferOn = r.outputActive; if (!bufferOn) ensureBuffer().catch(() => {}); notify(); }, () => { bufferOn = false; notify(); }); });
   }
 
   window.BKReplay = {
-    init, setupObs, save, play, ensureBuffer, opts, SCENE,
+    init, setupObs, save, play, stop, ensureBuffer, opts, SCENE,
     set(k, v) { store.set(k, v); notify(); },
     remove(i) { stack.splice(i, 1); changed(); },
     clear() { stack = []; changed(); },
