@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Instant Replay</title>
+<link rel="stylesheet" href="../core/kit.css">
+<link rel="stylesheet" href="../core/kit-h.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+<style>
+  /* Instant replay overlay. Sits on top of the "BK Replay Video" media source in OBS.
+     Idle = shutters closed (so the cut into the replay scene lands on the logo, like a stinger).
+     prep → logo punch, start → shutters fly open + replay HUD, end → shutters close, the dock cuts back. */
+  html[data-scene="replay"] .bk-np { display: none !important; }
+  #rp { position: absolute; inset: 0; overflow: hidden; }
+  .rp-sh { position: absolute; top: -12%; bottom: -12%; width: 58%; z-index: 3;
+    background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 14px, transparent 14px 28px), linear-gradient(160deg, var(--bg-2), var(--bg-1));
+    transition: transform .55s cubic-bezier(.75,0,.2,1); }
+  .rp-sh.l { left: -8%; transform: skewX(-14deg); border-right: 14px solid var(--accent); box-shadow: 18px 0 60px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .rp-sh.r { right: -8%; transform: skewX(-14deg); border-left: 14px solid var(--accent-3, var(--accent)); box-shadow: -18px 0 60px color-mix(in srgb, var(--accent-3, var(--accent)) 35%, transparent); }
+  #rp.open .rp-sh.l { transform: skewX(-14deg) translateX(-160%); }
+  #rp.open .rp-sh.r { transform: skewX(-14deg) translateX(160%); }
+
+  .rp-logo { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); display: grid; place-items: center; text-align: center;
+    transition: opacity .3s, transform .45s cubic-bezier(.5,0,.2,1); }
+  #rp.open .rp-logo { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+  .rp-ring { position: absolute; width: 560px; height: 560px; border-radius: 50%; border: 6px dashed color-mix(in srgb, var(--accent) 55%, transparent); animation: rpSpin 9s linear infinite; }
+  .rp-ring::after { content: ''; position: absolute; inset: 34px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+  @keyframes rpSpin { to { transform: rotate(360deg); } }
+  .rp-rw { font: 700 56px/1 var(--font-ui); color: var(--accent); letter-spacing: -.12em; animation: rpRw .7s steps(2) infinite; }
+  @keyframes rpRw { 50% { opacity: .35; } }
+  .rp-k { font: 700 30px/1 var(--font-ui); letter-spacing: .5em; text-transform: uppercase; color: var(--ink-dim, #bbb); margin: 14px 0 4px .5em; }
+  .rp-t { font: 400 190px/.9 var(--font-display); text-transform: uppercase; color: var(--ink); text-shadow: 6px 6px 0 var(--accent), 0 0 60px color-mix(in srgb, var(--accent) 40%, transparent); transform: skewX(-8deg); }
+  .rp-sub { margin-top: 22px; font: 700 26px/1 var(--font-mono); color: #111; background: var(--accent); padding: 10px 20px; transform: skewX(-12deg); letter-spacing: .08em; }
+  #rp.punch .rp-t { animation: rpPunch .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes rpPunch { 0% { transform: skewX(-8deg) scale(.6); opacity: 0; } 100% { transform: skewX(-8deg) scale(1); opacity: 1; } }
+
+  /* replay HUD while the clip plays */
+  .rp-hud { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity .3s .25s; pointer-events: none; }
+  #rp.play .rp-hud { opacity: 1; }
+  .rp-scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 2px, transparent 2px 5px), radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.45)); }
+  .rp-c { position: absolute; width: 130px; height: 130px; border: 0 solid var(--accent); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent)); }
+  .rp-c.a { left: 40px; top: 40px; border-width: 9px 0 0 9px; } .rp-c.b { right: 40px; top: 40px; border-width: 9px 9px 0 0; }
+  .rp-c.c { left: 40px; bottom: 40px; border-width: 0 0 9px 9px; } .rp-c.d { right: 40px; bottom: 40px; border-width: 0 9px 9px 0; }
+  .rp-badge { position: absolute; left: 96px; top: 84px; display: flex; align-items: center; gap: 16px; padding: 14px 26px 14px 20px; background: rgba(8,8,12,.82); border-left: 8px solid var(--accent);
+    font: 700 34px/1 var(--font-ui); letter-spacing: .2em; color: var(--ink); transform: skewX(-10deg); }
+  .rp-badge i { width: 20px; height: 20px; border-radius: 50%; background: #ff3b3b; animation: rpBlink 1s steps(2) infinite; }
+  @keyframes rpBlink { 50% { opacity: 0; } }
+  .rp-badge b { color: var(--accent); font-family: var(--font-mono); letter-spacing: 0; }
+  .rp-speed { position: absolute; right: 96px; top: 84px; padding: 14px 22px; background: var(--accent); color: #111; font: 700 30px/1 var(--font-mono); transform: skewX(-10deg); }
+  .rp-speed[hidden] { display: none; }
+  .rp-tl { position: absolute; left: 110px; right: 110px; bottom: 92px; display: flex; align-items: center; gap: 20px; font: 700 26px/1 var(--font-mono); color: var(--ink); }
+  .rp-tl .tr { flex: 1; height: 12px; background: rgba(255,255,255,.18); transform: skewX(-20deg); position: relative; overflow: hidden; }
+  .rp-tl .fl { position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent-3, var(--accent)), var(--accent)); transform-origin: 0 50%; transform: scaleX(0); }
+  .rp-tl span { background: rgba(8,8,12,.8); padding: 8px 14px; }
+  .rp-cap { position: absolute; left: 50%; top: 66%; transform: translate(-50%, 0) skewX(-10deg) scale(.4); opacity: 0; white-space: nowrap;
+    font: 400 120px/1 var(--font-display); color: var(--ink); text-transform: uppercase; text-shadow: 5px 5px 0 var(--accent), 0 0 40px rgba(0,0,0,.7);
+    transition: opacity .25s, transform .45s cubic-bezier(.3,1.7,.5,1); }
+  .rp-cap.on { opacity: 1; transform: translate(-50%, 0) skewX(-10deg) scale(1); }
+  .rp-flash { position: absolute; inset: 0; z-index: 5; background: #fff; opacity: 0; pointer-events: none; }
+  #rp.flash .rp-flash { animation: rpFlash .5s ease-out; }
+  @keyframes rpFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
+  html[data-orient="v"] .rp-t { font-size: 160px; } html[data-orient="v"] .rp-ring { width: 480px; height: 480px; }
+  html[data-orient="v"] .rp-cap { font-size: 96px; top: 70%; }
+  html[data-orient="v"] .rp-badge { top: 120px; } html[data-orient="v"] .rp-speed { top: 120px; } html[data-orient="v"] .rp-tl { bottom: 140px; }
+  /* demo page only: a fake clip behind the overlay */
+  #demo { position: absolute; inset: 0; background: linear-gradient(180deg, #3b4a6b, #1c2433 55%, #2d2a24); }
+  #demo::after { content: 'YOUR CLIP PLAYS HERE'; position: absolute; left: 50%; top: 44%; transform: translateX(-50%); font: 700 40px var(--font-ui); letter-spacing: .3em; color: rgba(255,255,255,.18); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="demo" hidden></div>
+  <div id="rp">
+    <div class="rp-hud">
+      <div class="rp-scan"></div>
+      <i class="rp-c a"></i><i class="rp-c b"></i><i class="rp-c c"></i><i class="rp-c d"></i>
+      <div class="rp-badge"><i></i>REPLAY <b id="num">#1</b></div>
+      <div class="rp-speed" id="speed" hidden></div>
+      <div class="rp-cap" id="cap"></div>
+      <div class="rp-tl"><span>◀◀</span><div class="tr"><div class="fl" id="fill"></div></div><span id="left">-00:30</span></div>
+    </div>
+    <div class="rp-sh l"></div><div class="rp-sh r"></div>
+    <div class="rp-logo"><div class="rp-ring"></div><div class="rp-rw">◀◀</div><div class="rp-k">Instant</div><div class="rp-t">Replay</div><div class="rp-sub" id="sub">#1</div></div>
+    <div class="rp-flash"></div>
+  </div>
+</div>
+<script>
+  const { $ } = BK, rp = $('#rp');
+  let timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const mmss = s => `-${BK.pad(Math.floor(s / 60))}:${BK.pad(Math.floor(s % 60))}`;
+  function info(m) {
+    const slow = m.speed && m.speed < 100;
+    $('#num').textContent = '#' + (m.n || 1);
+    $('#speed').hidden = !slow; $('#speed').textContent = slow ? `${m.speed / 100}× SLOW-MO` : '';
+    $('#sub').textContent = `#${m.n || 1}${slow ? ' · ' + m.speed / 100 + '× SLOW-MO' : ''}${m.left ? ' · ' + m.left + ' MORE' : ''}`;
+    $('#cap').textContent = m.caption || '';
+  }
+  function prep(m) { clear(); info(m); rp.className = ''; void rp.offsetWidth; rp.className = 'punch'; }
+  function start(m) {
+    clear(); info(m);
+    const ms = Math.max(2000, m.ms || 10000), fill = $('#fill'), t0 = Date.now();
+    fill.style.transition = 'none'; fill.style.transform = 'scaleX(0)';
+    rp.className = 'punch';
+    later(() => {
+      rp.className = 'open play flash';
+      void fill.offsetWidth; fill.style.transition = `transform ${ms - 600}ms linear`; fill.style.transform = 'scaleX(1)';
+    }, 600);
+    const tick = setInterval(() => { const s = Math.max(0, (ms - (Date.now() - t0)) / 1000); $('#left').textContent = mmss(s); if (!s) clearInterval(tick); }, 250);
+    timers.push(tick);
+    if (m.caption) { later(() => $('#cap').classList.add('on'), ms * .35); later(() => $('#cap').classList.remove('on'), ms * .35 + 2600); }
+  }
+  function end() { clear(); $('#cap').classList.remove('on'); rp.className = ''; }
+
+  BK.boot({
+    scene: 'replay', background: false,
+    ready() {
+      BK.on(m => { if (m.type !== 'replay') return; if (m.action === 'prep') prep(m); if (m.action === 'start') start(m); if (m.action === 'end') end(); });
+      // ?demo=1 loops the whole sequence so it can be previewed in a normal browser
+      if (BK.flags.demo || new URLSearchParams(location.search).get('demo')) {
+        $('#demo').hidden = false;
+        const loop = () => { const m = { n: 3, left: 2, speed: 50, caption: 'WHAT A SHOT!', ms: 7000 };
+          prep(m); setTimeout(() => start(m), 900); setTimeout(end, 900 + 7000 - 600); };
+        loop(); setInterval(loop, 10500);
+      }
+    },
+  });
+</script>
+</body>
+</html>

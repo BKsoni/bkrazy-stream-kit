@@ -8,6 +8,9 @@
 <script src="config.js"></script>
 <script src="core/discover.js"></script>
 <script src="core/goal.js"></script>
+<script src="core/obs.js"></script>
+<script src="core/actions.js"></script>
+<script src="core/replay.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -55,6 +58,18 @@
   .res img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; background: #111 } .res .tt { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .res small { color: #888 }
   .lic { font-size: 9px; border: 1px solid #3a3a44; border-radius: 4px; padding: 1px 4px; margin-left: 4px; color: #bbb } .lic.ok { border-color: #5d8a1f; color: #c6ff3d }
   .empty { padding: 12px; color: #777 }
+
+  /* ---- replay tab ---- */
+  .rp-big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  .rp-big button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 14px; border-radius: 12px; font-size: 18px; transform: skewX(-6deg) }
+  .rp-big button > * { transform: skewX(6deg) } .rp-big small { font-weight: 500; font-size: 11px; color: #9a9aa6 }
+  #rpSave b { color: #ff5b5b } #rpPlay { background: #c6ff3d; color: #111; border-color: #c6ff3d } #rpPlay small { color: #2d3d0a }
+  .rp-big button:disabled { opacity: .45; cursor: default }
+  .rp-state { font-size: 11px; color: #9a9aa6; margin: 8px 0 0; display: flex; gap: 6px; flex-wrap: wrap }
+  .rp-state span { padding: 2px 8px; border-radius: 999px; border: 1px solid #2a2a31 } .rp-state span.ok { color: #c6ff3d; border-color: #5d8a1f } .rp-state span.bad { color: #f9a825; border-color: #f9a825 }
+  .kl { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #23232a; font-size: 12px }
+  .kl:last-child { border: 0 } .kl code { font-size: 10.5px; color: #c6ff3d; background: #111; padding: 2px 6px; border-radius: 4px; grid-column: 1 / -1; word-break: break-all }
+  .kl kbd { font: 700 11px 'Space Grotesk'; background: #24242b; border: 1px solid #34343d; border-bottom-width: 3px; border-radius: 6px; padding: 2px 7px }
 
   /* ---- face cam position pad ---- */
   .pad { position: relative; width: 100%; max-width: 330px; aspect-ratio: 16/9; margin: 2px auto 0; border-radius: 12px; border: 1px solid #34343d; touch-action: none; user-select: none; cursor: crosshair; outline: none;
@@ -106,7 +121,7 @@
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
-  <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="look">🎨 Look</button></nav>
+  <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="replay">🎬 Replay</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
 <!-- ============ SOUND  (music + discover in one place) ============ -->
@@ -216,6 +231,32 @@
 </div>
 
 <!-- ============ LOOK ============ -->
+<div class="pane" data-pane="replay">
+  <div class="rp-big">
+    <button id="rpSave"><b>◉ Save</b><small id="rpSaveSub">last 30 s</small></button>
+    <button id="rpPlay"><b>▶ Play</b><small id="rpPlaySub">0 ready</small></button>
+  </div>
+  <div class="rp-state" id="rpState"></div>
+  <h2>Replay stack <span class="off" style="color:#9a9aa6">newest plays first</span></h2>
+  <div class="tl" id="rpList"></div>
+  <div class="row"><button id="rpAgain">↻ Play last again</button><button id="rpClear">Clear stack</button></div>
+  <h2>Show</h2><div class="row" id="rpSec"></div>
+  <h2>Speed</h2><div class="row" id="rpSpeed"></div>
+  <h2>Clip sound</h2><div class="row" id="rpSound"></div>
+
+  <details id="rpObs"><summary>OBS link <span id="obsSum" class="off"></span></summary>
+    <p class="note" style="margin-top:0">In OBS: <b>Tools → WebSocket Server Settings</b> → tick <b>Enable WebSocket server</b>, then <b>Show Connect Info</b> and copy the password here. It stays in this dock only.</p>
+    <div class="two"><input id="obsHost" placeholder="127.0.0.1"><input id="obsPort" placeholder="4455" inputmode="numeric"></div>
+    <input id="obsPass" type="password" placeholder="WebSocket password" autocomplete="off" style="margin-bottom:5px">
+    <div class="row"><button id="obsGo">Connect</button><button id="obsOff">Disconnect</button><button id="obsSetup">Set up OBS scenes</button></div>
+    <p class="note" id="obsMsg"></p>
+  </details>
+  <details id="rpKeys"><summary>Hotkeys (work while you are in-game)</summary>
+    <p class="note" style="margin-top:0">Bind these in <b>OBS → Settings → Hotkeys</b>. OBS sees keys even when the game has focus. Pick keys your game doesn't use, because the game gets the key too.</p>
+    <div id="keyList"></div>
+  </details>
+</div>
+
 <div class="pane" data-pane="look">
   <h2>Screen orientation</h2><div class="row" id="orient"></div>
   <p class="note" id="orientNote"></p>
@@ -539,6 +580,61 @@
       $('miniT').innerHTML = '<span style="color:#f9a825">BK Music source not running</span>';
     } else w.hidden = true;
   }
+  /* ---------- instant replay + OBS link ---------- */
+  const RKEYS = { 'replay.save': 'Mouse 5 or F9', 'replay.play': 'F10', 'replay.again': 'Shift+F10' };
+  BKReplay.init({ send, toast, notify: () => paintReplay() });
+  BKActions.bridge();
+  BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
+  bc && bc.addEventListener('message', e => { const m = e.data; if (m && m.type === 'action' && m.id) BKActions.run(m.id, m.arg, 'bus'); });
+  const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  function paintReplay() {
+    const st = BKReplay.stack, o = BKReplay.opts(), link = BKOBS.status();
+    $('rpSaveSub').textContent = `last ${o.seconds} s`;
+    $('rpPlaySub').textContent = BKReplay.busy ? 'playing…' : `${st.length} ready`;
+    $('rpPlay').disabled = BKReplay.busy || !st.length;
+    $('rpAgain').disabled = BKReplay.busy || !BKReplay.last;
+    $('rpList').innerHTML = st.length ? st.map((r, i) => ({ r, i })).reverse().map(({ r, i }, k) =>
+      `<div data-i="${i}"><span><b>${k ? '' : '▶ '}#${i + 1}</b> · ${ago(r.t)}</span><span><small>${esc(String(r.path).split(/[\\/]/).pop())}</small><button class="x" data-del="${i}" title="Remove">✕</button></span></div>`).join('')
+      : '<div class="empty" style="cursor:default">No replays yet. Press your Save hotkey after a big moment.</div>';
+    const buf = BKReplay.buffer;
+    $('rpState').innerHTML = `<span class="${link.ready ? 'ok' : 'bad'}">${link.ready ? '● OBS linked' : '○ OBS not linked'}</span>`
+      + (link.ready ? `<span class="${buf ? 'ok' : 'bad'}">${buf ? '● Replay buffer on' : '○ Replay buffer off'}</span>` : '');
+    $('obsSum').textContent = link.ready ? '· connected' : link.state === 'off' ? '· off' : '· ' + (link.error || link.state);
+    $('obsSum').style.color = link.ready ? '#c6ff3d' : '#f9a825';
+  }
+  $('rpList').onclick = e => {
+    const del = e.target.closest('[data-del]'); if (del) { BKReplay.remove(+del.dataset.del); return; }
+    const row = e.target.closest('[data-i]'); if (row) BKReplay.play(+row.dataset.i).catch(err => toast(err.message));
+  };
+  $('rpSave').onclick = () => BKActions.run('replay.save');
+  $('rpPlay').onclick = () => BKActions.run('replay.play');
+  $('rpAgain').onclick = () => BKActions.run('replay.again');
+  $('rpClear').onclick = () => { BKReplay.clear(); toast('Stack cleared (files stay in your OBS recordings folder)'); };
+  const seg = (wrap, items, cur, fn) => items.forEach(([v, l]) => $(wrap).appendChild(btn(l, b => { exclusive($(wrap), b); fn(v); }, v === cur)));
+  { const o = BKReplay.opts();
+    seg('rpSec', [[15, 'Last 15 s'], [30, 'Last 30 s']], o.seconds, v => BKReplay.set('seconds', v));
+    seg('rpSpeed', [[100, '1×'], [75, '0.75×'], [50, '0.5× slow-mo']], o.speed, v => BKReplay.set('speed', v));
+    seg('rpSound', [[true, 'On'], [false, 'Muted']], o.sound, v => BKReplay.set('sound', v)); }
+  { const s = BKOBS.settings(); $('obsHost').value = s.host; $('obsPort').value = s.port; $('obsPass').value = s.password; }
+  $('obsGo').onclick = () => BKOBS.connect({ host: $('obsHost').value.trim() || '127.0.0.1', port: +$('obsPort').value || 4455, password: $('obsPass').value });
+  $('obsOff').onclick = () => BKOBS.disconnect();
+  $('obsSetup').onclick = async () => {
+    const m = $('obsMsg'); m.textContent = 'Setting up…';
+    try {
+      const base = location.href.split(/[?#]/)[0].replace(/control\.html$/, '');
+      const { W, H } = await BKReplay.setupObs(base); const n = await BKActions.setupObs();
+      m.innerHTML = `Done. Created the <b>${BKReplay.SCENE}</b> scene (${W}×${H}) and ${n ? n + ' hotkey trigger(s) in' : 'checked'} <b>${BKActions.SCENE}</b>. Now bind the hotkeys below.`;
+    } catch (e) { m.textContent = e.message; }
+  };
+  function paintKeys() {
+    $('keyList').innerHTML = BKActions.list().map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
+      <code>${a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
+      + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
+  }
+  BKOBS.onStatus(s => { paintReplay(); const m = $('obsMsg'); if (s.ready) m.textContent = 'Linked. Click “Set up OBS scenes” once.'; else if (s.error) m.textContent = s.error; });
+  if (!BKOBS.ready && !BKOBS.settings().auto) $('rpObs').open = true;
+  paintKeys(); paintReplay(); setInterval(paintReplay, 15000);
+
   /* keyboard shortcuts (ignored while typing) */
   addEventListener('keydown', e => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -548,6 +644,8 @@
     else if (k === 'arrowleft') { mSend('prev'); toast('Previous track'); }
     else if (k === 'm') { mSend('mute'); toast('Mute'); }
     else if (k === 's') { tab('sound'); $('dSurprise').click(); }
+    else if (k === 'r') BKActions.run('replay.save', null, 'key');
+    else if (k === 'p') BKActions.run('replay.play', null, 'key');
   });
 
   mSend('hello');

@@ -14,11 +14,15 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 - `site/assets/` — art, avatar, brand images. Replace images by adding a NEW file name and pointing the theme at it.
 - `scripts/validate.py` (run it before finishing) and `scripts/build.py` (deploy step; do not edit casually).
 
+- `site/core/obs.js` (OBS WebSocket client, dock only), `core/actions.js` (every triggerable action + the OBS hotkey bridge:
+  add new hotkey features with `BKActions.define`, e.g. the soundboard), `core/replay.js` (instant replay), `scenes/replay.html`.
+  The WebSocket password lives only in the dock's localStorage; never write it to a file.
+
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
 2. Keep both canvases exact: 1080x1920 (vertical, the default) and 1920x1080 (horizontal, `config.orientation` or the control panel switch). The live scene must stay transparent in both (it sits over the game and face cam): never give `body`, `html` or `#stage` an opaque background for it — inside OBS (`html.bk-obs`, set when `window.obsstudio` exists) the kit forces them transparent, including when the source size does not match the canvas (`bk-windowed`). Horizontal-only CSS lives in `site/core/kit-h.css` under `html[data-orient="h"]`; horizontal themes (`arcade`, `vice`, `studio`) set `horizontal: true` and are skipped in vertical. `[data-camside="left"]` mirrors the live HUD: the rects are flipped in `scenes/live.html`, so new HUD pieces need a width in `layoutsHorizontal.<name>.hud` to mirror correctly.
 3. Keep each asset under 15 MB; prefer JPG/WebP and short MP4 loops.
 4. Do not commit secrets, and never put real passwords or stream keys in any file.
 5. Put changes on a branch and open a pull request; do not push straight to `main`.
-6. Keep the OBS URL scheme stable: `/?scene=starting|chatting|live|brb|ending|music` and `/control.html`. OBS sources depend on it.
+6. Keep the OBS URL scheme stable: `/?scene=starting|chatting|live|brb|ending|music|replay` and `/control.html`. OBS sources depend on it.
 7. Describe the change in the PR in one or two plain sentences (a streamer, not an engineer, will read it).

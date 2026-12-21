@@ -369,6 +369,20 @@
   /* ---------- music: now-playing chip + scene hint ----------
      The music engine (scenes/music.html) broadcasts 'music-state'. Every scene shows a small ♪ chip with the
      track so credit is on screen, and tells the engine when it becomes visible in OBS so scene presets can apply. */
+  /* short on-screen confirmation for things triggered from a hotkey while gaming ("Replay saved", later soundboard…).
+     Any page sends {type:'hud-toast', text, icon}. Only the live and chatting overlays show it. */
+  function hudToast(scene) {
+    if (!['live', 'chatting'].includes(scene)) return;
+    const host = $('#fg') || $('#stage'); if (!host) return;
+    const el = h('div', { class: 'bk-hud-toast' }); host.appendChild(el); let t;
+    on(m => {
+      if (m.type !== 'hud-toast' || !m.text) return;
+      el.innerHTML = `<i>${m.icon === 'clip' ? '◉' : '★'}</i><span>${esc(m.text)}</span>`;
+      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+      clearTimeout(t); t = setTimeout(() => el.classList.remove('on'), 2600);
+    });
+  }
+
   function nowPlaying() {
     const host = $('#fg') || $('#stage'); if (!host || $('.bk-np')) return;
     const el = h('div', { class: 'bk-np', 'data-hidden': '1' }, '<span class="bk-np-bars"><i></i><i></i><i></i></span><span class="bk-np-text"></span>');
@@ -407,7 +421,7 @@
     on(msg => { if (msg.type === 'orientation') location.reload(); });   // control panel switched vertical <-> horizontal
     await setTheme(cfg.theme);
     ctx.ready && ctx.ready();
-    nowPlaying(); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
+    nowPlaying(); hudToast(ctx.scene); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
     // heartbeat: lets the control panel show which OBS sources it can actually reach
     const hb = () => send({ type: 'hb', scene: ctx.scene, orient: ORIENT, vw: innerWidth, vh: innerHeight, want: W + 'x' + H }, true); hb(); setInterval(hb, 4000);
     autoUpdate();

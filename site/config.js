@@ -167,4 +167,12 @@ window.BK_CONFIG = {
 
   goal: { label: 'Subscriber goal', current: 740, target: 1000 },
   challenge: { title: "Chat's Challenge", text: 'Steal a rare car and modify it' },
+  /* Instant replay (control panel → Replay tab). OBS keeps the last few seconds in its Replay Buffer;
+     set OBS → Settings → Output → Replay Buffer → Maximum Replay Time to at least `seconds`. */
+  replay: {
+    seconds: 30,            // 15 or 30: how much of the clip to show
+    speed: 100,             // 100 = normal, 75, or 50 = slow-mo
+    sound: true,            // play the clip's own audio
+    captions: ['WHAT A SHOT!', 'NO WAY!', 'CLUTCH!', 'INSANE!', 'BKRAZY MOMENT', 'RUN IT BACK!'],
+  },
 };
