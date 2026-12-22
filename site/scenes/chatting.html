@@ -289,7 +289,7 @@
   /* control panel → this scene */
   BK.on(msg => {
     if (!msg) return;
-    if (msg.type === 'layout' && msg.scene === 'chatting' && L()[msg.name]) applyLayout(msg.name);
+    if (msg.type === 'layout' && msg.scene === 'chatting' && (!msg.orient || msg.orient === BK.orient) && L()[msg.name]) applyLayout(msg.name);
     if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }
     if (msg.type === 'widget') { widgets[msg.name] = msg.on; applyWidgets(); }
     if (msg.type === 'alert') alert(msg);

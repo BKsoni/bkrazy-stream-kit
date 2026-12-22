@@ -157,3 +157,10 @@ Up to 10 of your own sounds, played through the **BK Music** source so they reac
   Suggested: **Numpad 1–9** and **Numpad 0** = stop. Hotkeys follow the slot number, so swapping a sound needs no rebinding.
 - Sounds are stored inside OBS's browser storage on this PC (not in the repo). To hear them yourself, set the BK Music
   source's Audio Monitoring to *Monitor and Output* (Audio Mixer → ⚙ → Advanced Audio Properties).
+
+
+## Look tab: editing vertical or horizontal
+
+The Look tab has an **Editing the look of** switch (Vertical / Horizontal). It decides which themes, layouts, face cam
+controls and chat layouts you are changing, and it only affects scenes of that shape, so both of your OBS profiles keep
+their own look. The panel stays exactly as you left it and remembers your choice.
