@@ -290,8 +290,10 @@
 </div>
 
 <div class="pane" data-pane="look">
-  <h2>Screen orientation</h2><div class="row" id="orient"></div>
+  <h2>Odd-size sources: orientation</h2><div class="row" id="orient"></div>
   <p class="note" id="orientNote"></p>
+  <h2>Editing the look of</h2><div class="row" id="lookView"></div>
+  <p class="note" id="lookNote" style="margin-top:4px"></p>
   <h2>Theme (all scenes)</h2><div class="row" id="themes"></div>
   <h2>Live layout</h2><div class="row" id="layouts"></div>
   <p class="note" id="layoutNote" style="margin-top:4px"></p>
@@ -351,8 +353,14 @@
   const normO = v => { v = String(v || '').toLowerCase(); return /^(h|land)/.test(v) ? 'h' : /^(v|port)/.test(v) ? 'v' : /^a/.test(v) ? 'auto' : null; };
   const rawO = () => { try { return normO(localStorage.getItem('bk-orient')); } catch (_) { return null; } };
   const modeO = rawO() || normO(cfg.orientation) || 'v';
-  let seenO = null;                                   // what the scenes report (needed when the mode is "auto")
-  const effO = () => seenO || (modeO === 'auto' ? 'v' : modeO);   // follow what the scenes actually report
+  /* Which look the panel is editing. YOU choose it (the switch under "Editing the look of"); scene heartbeats never change it,
+     because several sources of both shapes can be alive at once and used to make the panel flip back and forth. */
+  const heard = new Set();                             // shapes the scenes have reported, only used for the hint under the switch
+  let lookO = normO(ls.get('bk-look-view')); if (lookO === 'auto') lookO = null;
+  let lookSaved = !!lookO; lookO = lookO || (modeO === 'auto' ? 'v' : modeO);
+  const effO = () => lookO;
+  const pick = { h: {}, v: {} };                       // what you last chose here, so a re-draw keeps the highlight
+  const setLook = v => { lookO = v; lookSaved = true; ls.set('bk-look-view', v); lists(); };
   const setO = v => { try { localStorage.setItem('bk-orient', v); } catch (_) {} send({ type: 'orientation', value: v }); $('orientNote').textContent = 'Switching… scenes reload by themselves.'; setTimeout(() => location.reload(), 500); };
   [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080'], ['auto', 'Auto (follow source)']].forEach(([k, l]) => $('orient').appendChild(btn(l, () => setO(k), k === modeO)));
   $('orientNote').innerHTML = 'In OBS, a browser source sized <b>1080×1920</b> is always vertical and <b>1920×1080</b> is always horizontal, so separate vertical and horizontal profiles just work. This switch is for sources of any other size and for previews in a normal browser.';
@@ -417,14 +425,21 @@
     h: 'arcade: game full screen · rail: broadcast bars + chat rail · cinema: framed stage · duo: cam and game side by side',
     v: 'split: big cam over gameplay · classic: full 16:9 gameplay · gamefirst: gameplay first',
   };
+
+  const paintLookHint = () => { const o = effO(), other = o === 'h' ? 'v' : 'h', n = $('lookNote'); if (!n) return;
+    n.textContent = `Changes here go to your ${o === 'h' ? 'horizontal' : 'vertical'} scenes only; your ${other === 'h' ? 'horizontal' : 'vertical'} ones keep their own look.` + (heard.size === 1 && !heard.has(o) ? ` (Only ${o === 'h' ? 'vertical' : 'horizontal'} scenes are running right now.)` : ''); };
   const lists = () => {
     const h = effO() === 'h';
     const themes = h ? ['arcade', 'vice', 'studio'] : ['sunset', 'tactical', 'core'];
     const layouts = h ? (cfg.layoutsHorizontal || {}) : cfg.layouts;
     const cur = h ? cfg.layoutHorizontal : cfg.layout;
+    const o0 = h ? 'h' : 'v';
+    $('lookView').innerHTML = ''; [['v', 'Vertical 1080×1920'], ['h', 'Horizontal 1920×1080']].forEach(([k, l]) => $('lookView').appendChild(btn(l, () => setLook(k), k === o0)));
+    paintLookHint();
     $('themes').innerHTML = $('layouts').innerHTML = $('widgets').innerHTML = '';
-    themes.forEach(t => $('themes').appendChild(btn(t, b => { exclusive($('themes'), b); send({ type: 'theme', name: t }); }, t === (h ? cfg.themeHorizontal || 'arcade' : cfg.theme))));
-    Object.keys(layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); selLayout = l; drawPad(); send({ type: 'layout', name: l }); }, l === (h ? selLayout : cur))));
+    const curTheme = pick[o0].theme || (h ? cfg.themeHorizontal || 'arcade' : cfg.theme);
+    themes.forEach(t => $('themes').appendChild(btn(t, b => { exclusive($('themes'), b); pick[o0].theme = t; send({ type: 'theme', name: t, orient: o0 }); }, t === curTheme)));
+    Object.keys(layouts).forEach(l => $('layouts').appendChild(btn(l, b => { exclusive($('layouts'), b); pick[o0].layout = l; if (h) { selLayout = l; drawPad(); } send({ type: 'layout', name: l, orient: o0 }); }, l === (h ? selLayout : (pick.v.layout || cur)))));
     $('layoutNote').textContent = NOTES[h ? 'h' : 'v'];
     $('camsideBox').hidden = !h;
     $('camsize').innerHTML = ''; const o = h ? 'h' : 'v';
@@ -439,7 +454,7 @@
     const cl = h ? (cfg.chatLayoutsHorizontal || {}) : (cfg.chatLayouts || {});
     const ccur = h ? cfg.chatLayoutHorizontal : cfg.chatLayout;
     $('chatLayouts').innerHTML = '';
-    Object.keys(cl).forEach(l => $('chatLayouts').appendChild(btn(l, b => { exclusive($('chatLayouts'), b); send({ type: 'layout', scene: 'chatting', name: l }); }, l === ccur)));
+    Object.keys(cl).forEach(l => $('chatLayouts').appendChild(btn(l, b => { exclusive($('chatLayouts'), b); send({ type: 'layout', scene: 'chatting', name: l, orient: h ? 'h' : 'v' }); }, l === ccur)));
     $('chatLayoutNote').textContent = h
       ? 'split: cam and chat side by side · bigcam: wider cam, slim chat'
       : 'stack: cam on top, chat below · bigcam: taller cam, shorter chat';
@@ -475,7 +490,7 @@
   const M = { st: null, seen: 0 };
   const mSend = (action, extra) => send(Object.assign({ type: 'music', action, _id: Date.now() + '-' + Math.random().toString(36).slice(2) }, extra), true);
   const HB = {}, SIZE = {}, T0 = Date.now();
-  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.want) SIZE[m.scene] = { vw: m.vw, vh: m.vh, want: m.want }; if (m.orient && m.scene !== 'music' && m.orient !== seenO) { seenO = m.orient; lists(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
+  const onBus = m => { if (!m) return; if (m.type === 'hb') { HB[m.scene] = Date.now(); if (m.want) SIZE[m.scene] = { vw: m.vw, vh: m.vh, want: m.want }; if (m.orient && m.scene !== 'music' && !heard.has(m.orient)) { heard.add(m.orient); if (!lookSaved && modeO === 'auto') { lookO = m.orient; lists(); } else paintLookHint(); } } else if (m.type === 'music-state') { HB.music = Date.now(); mState(m.state); } };
   addEventListener('storage', e => { if (e.key === 'bkrazy-kit' && e.newValue) { try { onBus(JSON.parse(e.newValue).msg); } catch (_) {} } });
   if (bc) bc.onmessage = e => onBus(e.data);
   const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

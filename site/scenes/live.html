@@ -279,7 +279,7 @@
   BK.on(msg => {
     if (msg.type === 'alert') alert(msg);
     if (msg.type === 'widget') { widgets[msg.name] = !!msg.on; applyWidgets(); }
-    if (msg.type === 'layout' && (msg.scene || 'live') === 'live') applyLayout(msg.name);
+    if (msg.type === 'layout' && (msg.scene || 'live') === 'live' && (!msg.orient || msg.orient === BK.orient)) applyLayout(msg.name);
     if (msg.type === 'camsize' && (!msg.orient || msg.orient === BK.orient)) { camSize = normS(msg.value) || camSize; applyLayout(layoutName); }
     if (msg.type === 'camv') { camV = normV(msg.value); applyLayout(layoutName); }
     if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }

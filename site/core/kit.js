@@ -423,7 +423,7 @@
     if (innerWidth !== W || innerHeight !== H) root.classList.add('bk-windowed');
     fitStage();
     if (!$('link[rel~="icon"]')) document.head.appendChild(h('link', { rel: 'icon', href: ROOT + 'assets/brand/logo-192.png' + VQ }));
-    on(msg => { if (msg.type === 'theme' && msg.name) setTheme(msg.name); });
+    on(msg => { if (msg.type === 'theme' && msg.name && (!msg.orient || msg.orient === ORIENT)) setTheme(msg.name); });
     on(msg => { if (msg.type === 'orientation') location.reload(); });   // control panel switched vertical <-> horizontal
     await setTheme(cfg.theme);
     ctx.ready && ctx.ready();
