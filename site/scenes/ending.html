@@ -36,7 +36,7 @@
       <div class="end-cont h-only"><span>CONTINUE?</span><b id="cont">9</b></div>
     </div>
     <div class="end-cta"><span class="bell" id="bell"></span>Subscribe &amp; ring the bell</div>
-    <div class="sc-bottom" id="handles"></div>
+    <div class="sc-bottom"><div id="handles"></div></div>
   </div>
 </div>
 <script>
@@ -46,7 +46,7 @@
     scene: 'ending',
     ready() {
       $('#wm').innerHTML = BK.wordmark();
-      $('#handles').innerHTML = BK.handlesHTML();
+      BK.socialChip($('#handles'));
       $('#bell').innerHTML = BK.icon('bell');
       $('#next').textContent = cfg.nextStream || '';
       BK.mountAvatar($('#avatar'));

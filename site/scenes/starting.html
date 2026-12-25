@@ -26,7 +26,7 @@
         <div class="sc-tip h-only" id="tip"></div>
       </div>
     </div>
-    <div class="sc-bottom" id="handles"></div>
+    <div class="sc-bottom"><div id="handles"></div></div>
   </div>
 </div>
 <script>
@@ -37,7 +37,7 @@
     scene: 'starting',
     ready() {
       $('#wm').innerHTML = BK.wordmark();
-      $('#handles').innerHTML = BK.handlesHTML();
+      BK.socialChip($('#handles'));
       BK.mountAvatar($('#avatar'));
       const tips = cfg.tips || []; let ti = 0;
       const showTip = () => { if (tips.length) $('#tip').textContent = tips[ti++ % tips.length]; };
