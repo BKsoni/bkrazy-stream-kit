@@ -268,15 +268,22 @@
       void n.offsetWidth; n.classList.add('on');
       return n;
     }
+    // open exactly as wide as the text; again whenever the text changes size (a font arrives late, the theme changes).
+    // The parent must have its own width (not shrink to the chip), it is the limit for long messages.
+    let line = null;
+    const fit = () => {
+      if (!line || shown.closed || !line.offsetWidth) return;
+      const room = el.parentElement.clientWidth - (el.offsetWidth - txtBox.offsetWidth);
+      txtBox.style.width = Math.min(line.offsetWidth + 1, room) + 'px';
+    };
+    const sizer = new ResizeObserver(fit);
     function paint(s) {
-      if (s.icon !== shown.icon) swap(icoBox, 'bk-h-tile is-' + esc(s.icon), icon(s.icon));
-      if (s.closed) { txtBox.style.width = '0px'; [...txtBox.children].forEach(o => o.classList.replace('on', 'off')); }
+      const was = shown; shown = s;
+      if (s.icon !== was.icon) swap(icoBox, 'bk-h-tile is-' + esc(s.icon), icon(s.icon));
+      if (s.closed) { sizer.disconnect(); txtBox.style.width = '0px'; [...txtBox.children].forEach(o => o.classList.replace('on', 'off')); }
       else {
-        const n = swap(txtBox, 'bk-h-line', s.html);
-        const pad = el.offsetWidth - txtBox.offsetWidth, room = el.parentElement.clientWidth - pad;
-        txtBox.style.width = (room > 0 ? Math.min(n.scrollWidth, room) : n.scrollWidth) + 'px';
+        sizer.disconnect(); line = swap(txtBox, 'bk-h-line', s.html); fit(); sizer.observe(line);
       }
-      shown = s;
     }
     function step() {
       if (at >= steps.length) { steps = round(); at = 0; }
