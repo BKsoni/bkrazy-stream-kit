@@ -40,7 +40,7 @@
         <ul class="pause-menu h-only"><li>Resume soon</li><li>Snack break</li><li>Hydrate</li></ul>
       </div>
     </div>
-    <div class="sc-bottom" id="handles"></div>
+    <div class="sc-bottom"><div id="handles"></div></div>
   </div>
 </div>
 <script>
@@ -50,7 +50,7 @@
     scene: 'brb',
     ready() {
       $('#wm').innerHTML = BK.wordmark();
-      $('#handles').innerHTML = BK.handlesHTML();
+      BK.socialChip($('#handles'));
       BK.mountAvatar($('#avatar'));
       // rotating lines
       const rot = $('#rot');

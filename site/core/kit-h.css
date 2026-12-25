@@ -14,8 +14,7 @@ html[data-orient="h"].bk-windowed[data-scene="live"]:not(.bk-preview):not(.bk-ob
 html[data-orient="h"] .hd-corners { position: relative; }
 html[data-orient="h"] .hd-player,
 html[data-orient="h"] .lv-challenge,
-html[data-orient="h"] .hd-slots li,
-html[data-orient="h"] .lv-band-row,
+html[data-orient="h"] .lv-band .bk-handles,
 html[data-orient="h"] .lv-alert {
   background: var(--h-panel); border: 1.5px solid var(--h-line); border-radius: 6px;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -79,19 +78,14 @@ html[data-layout="rail"] .hd-camtag { top: auto; bottom: -2px; }
 /* the live overlay replaces these with the player card; other scenes (chatting) still use them */
 html[data-orient="h"][data-scene="live"] :is(.lv-identity, .lv-live, .lv-seam, .lv-seam-shadow, .lv-goal) { display: none !important; }
 
-/* ---------- LIVE: dock under the cam (handles as hotbar slots + rotating line) ---------- */
-html[data-orient="h"] .lv-band { position: absolute; display: flex; flex-direction: column; gap: 8px; padding: 0; align-items: stretch; justify-content: flex-start; background: none; }
-html[data-orient="h"] .hd-slots { list-style: none; display: flex; gap: 8px; }
-html[data-orient="h"] .hd-slots li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 8px 0 7px; font: 700 17px/1 var(--h-ui); white-space: nowrap; overflow: hidden; }
-html[data-orient="h"] .hd-slots kbd { flex: none; display: grid; place-items: center; width: 21px; height: 21px; border: 1.5px solid var(--accent); border-radius: 4px; color: var(--accent); font: 700 13px/1 var(--font-mono); }
-html[data-orient="h"] .hd-slots .bk-ico { flex: none; color: var(--accent); font-size: 19px; }
-html[data-orient="h"] .hd-slots span { min-width: 0; overflow: hidden; text-overflow: clip; }
-html[data-orient="h"] .lv-band-row { width: 100%; height: 46px; padding: 0 16px; justify-content: center; border-radius: 6px; }
-html[data-orient="h"] .lv-rot > div { font: 500 21px/1 var(--h-ui); }
-html[data-layout="rail"] .lv-band { flex-direction: row; align-items: center; }
-html[data-layout="rail"] .hd-slots { flex: none; }
-html[data-layout="rail"] .hd-slots li { flex: none; padding-right: 18px; }
-html[data-layout="rail"] .lv-band-row { flex: 1; width: auto; }
+/* ---------- LIVE: dock under the cam (the social chip) ---------- */
+html[data-orient="h"] .lv-band { position: absolute; display: flex; flex-direction: column; gap: 8px; padding: 0; align-items: flex-end; justify-content: flex-start; background: none; }
+html[data-orient="h"] .lv-band .bk-handles { --h-size: 48px; }
+html[data-orient="h"] .bk-h-ico { border-radius: 4px; }
+html[data-orient="h"] .bk-h-line { font-family: var(--h-ui); letter-spacing: .01em; }
+/* arcade: the chip hugs the outer edge under the cam; the framed layouts keep it in the opposite bottom corner */
+html[data-camside="left"] .lv-band, html:is([data-layout="rail"], [data-layout="cinema"], [data-layout="duo"]) .lv-band { align-items: flex-start; }
+html[data-camside="left"]:is([data-layout="rail"], [data-layout="cinema"], [data-layout="duo"]) .lv-band { align-items: flex-end; }
 
 /* ---------- LIVE: achievement popups ---------- */
 html[data-orient="h"] .lv-alerts { position: absolute; align-items: center; max-width: none; }
@@ -118,7 +112,7 @@ html[data-layout="rail"][data-scene="live"] #fg::before { content: ''; position:
     linear-gradient(180deg, transparent, var(--accent), transparent) calc(var(--rail-gw, 1440px) - 2px) 0 / 3px 1080px no-repeat; }
 html[data-layout="rail"] .hd-player { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-layout="rail"] .hd-player::before, html[data-layout="rail"] .hd-player::after { display: none; }
-html[data-layout="rail"] .lv-band-row, html[data-layout="rail"] .hd-slots li { background: rgba(255,255,255,.05); box-shadow: none; }
+html[data-layout="rail"] .lv-band .bk-handles { background: rgba(255,255,255,.05); box-shadow: none; }
 .hd-chat { display: none; position: absolute; flex-direction: column; border: 1.5px solid var(--h-line); border-radius: 6px; overflow: hidden; }
 html[data-layout="rail"] .hd-chat { display: flex; }
 .hd-chat b { display: block; padding: 9px 16px; background: var(--accent); color: var(--on-accent, #0b0b10); font: 700 16px/1 var(--h-ui); letter-spacing: .22em; }
@@ -145,9 +139,7 @@ html[data-orient="h"] .sc-bar { margin-top: 26px; width: 900px; }
 html[data-orient="h"] .sc-panel, html[data-orient="h"] .sc-extra { position: static; width: auto; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
 html[data-orient="h"] .sc-avatar { left: auto !important; right: 24px; bottom: 0; width: 860px !important; height: 1010px !important; margin: 0 !important; }
 html[data-orient="h"] .sc-bottom { left: 64px; right: auto; bottom: 44px; justify-content: flex-start; }
-html[data-orient="h"] .sc-bottom .bk-handles { height: 80px; padding: 0 34px; gap: 32px; border-radius: 6px; }
-html[data-orient="h"] .bk-handles li { font-size: 26px; }
-html[data-orient="h"] .bk-handles .bk-ico { font-size: 28px; }
+html[data-orient="h"] .bk-handles { --h-size: 68px; border-radius: 6px; }
 html[data-orient="h"] .sc-shade { background: linear-gradient(90deg, rgba(0,0,0,.45) 0%, transparent 55%), linear-gradient(180deg, rgba(0,0,0,.25), transparent 30%, transparent 70%, rgba(0,0,0,.5)); }
 html[data-orient="h"] .bk-chip { border-radius: 6px; font-family: var(--h-ui); }
 
@@ -196,7 +188,6 @@ html[data-camside="left"] .hd-camtag { left: auto; right: -2px; clip-path: polyg
 html[data-camside="left"][data-layout="rail"][data-scene="live"] #fg::before { transform: scaleX(-1); }
 html[data-camside="left"] .lv-challenge-tag { clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); margin-left: auto; }
 html[data-camside="left"] .lv-challenge-body { border-radius: 6px 0 6px 6px; }
-html[data-camside="left"][data-layout="rail"] .lv-band { flex-direction: row-reverse; }
 
 /* ==========================================================================
    LAYOUT: CINEMA — the game sits in a frame, the HUD lives in the margins
@@ -210,11 +201,8 @@ html[data-layout="cinema"][data-scene="live"] #fg::before { content: ''; positio
 html[data-layout="cinema"][data-scene="live"] #fg::after { content: ''; z-index: -1; position: absolute; left: 157px; top: 105px; width: 1606px; height: 906px;
   border: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); pointer-events: none;
   box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 0 60px rgba(0,0,0,.55); }
-html[data-layout="cinema"] .hd-player, html[data-layout="cinema"] .lv-band-row, html[data-layout="cinema"] .hd-slots li { background: rgba(255,255,255,.05); box-shadow: none; }
+html[data-layout="cinema"] .hd-player, html[data-layout="cinema"] .lv-band .bk-handles { background: rgba(255,255,255,.05); box-shadow: none; }
 html[data-layout="cinema"] .hd-player::before, html[data-layout="cinema"] .hd-player::after { display: none; }
-html[data-layout="cinema"] .lv-band { flex-direction: row; align-items: center; }
-html[data-layout="cinema"] .hd-slots { flex: 1; }
-html[data-layout="cinema"] .lv-band-row { display: none; }
 html[data-layout="cinema"] .hd-camtag { top: -34px; }
 
 /* ==========================================================================
@@ -233,9 +221,6 @@ html[data-layout="duo"][data-scene="live"] #fg::before { content: ''; position: 
     linear-gradient(90deg, var(--bg-1, #0a0a10), var(--bg-1, #0a0a10)) var(--duo-sx, 980px) calc(var(--duo-bot) - var(--duo-sh, 0px)) / var(--duo-sw, 880px) var(--duo-sh, 0px) no-repeat; }
 html[data-layout="duo"] #game { box-shadow: 0 0 0 2px var(--h-line), 0 14px 44px rgba(0,0,0,.55); }
 html[data-layout="duo"] .hd-camtag { top: -34px; }
-html[data-layout="duo"] .lv-band { flex-direction: row; align-items: center; }
-html[data-layout="duo"] .hd-slots { flex: 1; }
-html[data-layout="duo"] .lv-band-row { flex: none; width: 520px; }
 html[data-layout="duo"] .lv-challenge-body { font-size: 22px; padding: 12px 18px 12px 50px; }
 html[data-layout="duo"] .lv-challenge-body::before { top: 16px; width: 18px; height: 18px; }
 html[data-layout="duo"] .lv-alert { width: 100%; }

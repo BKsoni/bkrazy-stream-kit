@@ -136,7 +136,7 @@
 
     <div class="lv-alerts" id="alerts"></div>
     <div class="ch-react" id="react"></div>
-    <div class="sc-bottom" id="handles"></div>
+    <div class="sc-bottom"><div id="handles"></div></div>
     <div class="lv-guides" id="guides"></div>
   </div>
 </div>
@@ -253,7 +253,7 @@
     scene: 'chatting',
     ready() {
       $('#wm').innerHTML = BK.wordmark();
-      $('#handles').innerHTML = BK.handlesHTML();
+      BK.socialChip($('#handles'));
       $('#camTag').textContent = cfg.chat.camTag || 'PLAYER 1';
       $('#chatHint').textContent = cfg.chat.chatHint || 'Say hi in chat';
       $('#chatEmptyText').textContent = cfg.chat.chatHint || 'Say hi in chat';

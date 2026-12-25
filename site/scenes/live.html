@@ -55,8 +55,7 @@
     <div class="hd-chat" id="hdChat"><b>▶ LIVE CHAT</b></div>
 
     <div class="lv-band" id="band">
-      <ul class="hd-slots h-only" id="slots" data-w="band"></ul>
-      <div class="lv-band-row" data-w="band"><div class="lv-rot" id="rot"></div></div>
+      <div id="handles" data-w="band"></div>
       <div class="lv-goal" data-w="goal"><span class="lv-goal-label" id="goalLabel"></span><span class="lv-goal-track"><i id="goalBar"></i></span><span class="lv-goal-num" id="goalNum"></span></div>
     </div>
     <div id="guides"></div>
@@ -212,18 +211,13 @@
     if (1920 - top > 0) box({ x: 0, y: top, w: 1080, h: 1920 - top }, 'BAND · overlay only', '#ff4fa3', 'Leave empty — overlay draws here');
   }
 
-  /* ---------- band rotator ---------- */
-  function buildRotator() {
-    const rot = $('#rot'); rot.innerHTML = '';
-    const items = [
-      ...(BK.orient === 'h' ? [] : (cfg.handles || [])).map(s => `${BK.icon(s.icon)}<span>${esc(s.text)}</span>`),   // horizontal shows handles as hotbar slots
-      ...BKGoal.subs().map(x => `${BK.icon('star')}<span>${x.name ? 'Thanks for subscribing, <b>' + esc(x.name) + '</b>' : 'Thanks to our newest subscriber'}</span>`),
-      `${BK.icon('heart')}<span>Enjoying the stream? Drop a like</span>`,
-    ].map(html => { const d = h('div', {}, html); rot.appendChild(d); return d; });
-    let i = 0; items[0].className = 'on';
-    clearInterval(buildRotator.id);
-    buildRotator.id = setInterval(() => { items[i].className = 'off'; i = (i + 1) % items.length; items[i].className = ''; requestAnimationFrame(() => requestAnimationFrame(() => items[i].className = 'on')); }, 5000 / S);
-  }
+  /* ---------- social chip: handles, plus one thank-you / like message per round ---------- */
+  let chip;
+  const chipMessages = () => [
+    ...BKGoal.subs().reverse().map(x => ({ icon: 'star', html: x.name ? 'Thanks for subscribing, <b>' + esc(x.name) + '</b>' : 'Thanks to our newest subscriber' })),
+    { icon: 'heart', html: 'Enjoying the stream? Drop a like' },
+  ];
+  const thankSub = () => { if (chip && BKGoal.subs().length) chip.announce(); };
 
   function setGoal(g) {
     Object.assign(cfg.goal, g || {});
@@ -284,10 +278,10 @@
     if (msg.type === 'camv') { camV = normV(msg.value); applyLayout(layoutName); }
     if (msg.type === 'camside') { camSide = msg.value === 'left' ? 'left' : 'right'; applyLayout(layoutName); }
     if (msg.type === 'goal') setGoal(msg);
-    if (msg.type === 'subs') buildRotator();
+    if (msg.type === 'subs') thankSub();
     if (msg.type === 'challenge') { setChallenge(msg); if (msg.on != null) { widgets.challenge = !!msg.on; applyWidgets(); } }
   });
-  BKGoal.start(setGoal, BK.on, n => { alert({ kind: 'subscribe', user: 'A new viewer', amount: n }); BKGoal.addSub(''); buildRotator(); });
+  BKGoal.start(setGoal, BK.on, n => { alert({ kind: 'subscribe', user: 'A new viewer', amount: n }); BKGoal.addSub(''); thankSub(); });
   window.BKLive = { alert, applyLayout, setGoal, setChallenge, widgets }; // for StreamerBot / scripts
 
   BK.boot({
@@ -296,13 +290,12 @@
     ready() {
       $('#mark').innerHTML = cfg.brandAvatar ? `<img class="lv-id-av" src="${BK.ROOT + cfg.brandAvatar + BK.VQ}" alt="">` : BK.logoMark(44);
       $('#chan').textContent = cfg.channel;
-      // horizontal HUD text + slots
+      // horizontal HUD text
       $('#hdMark').innerHTML = cfg.brandAvatar ? `<img src="${BK.ROOT + cfg.brandAvatar + BK.VQ}" alt="">` : BK.logoMark(70);
       $('#hdName').textContent = cfg.channel;
       $('#hdSub').textContent = `PLAYER 1  ·  ${String(cfg.channel || 'BKRAZY').toUpperCase()}.EXE`;
-      $('#slots').innerHTML = (cfg.handles || []).slice(0, 4).map((s, i) => `<li><kbd>${i + 1}</kbd>${BK.icon(s.icon)}<span>${esc(s.text)}</span></li>`).join('');
       applyLayout(cfg.layout);
-      buildRotator(); setGoal(); setChallenge();
+      chip = BK.socialChip($('#handles'), { collapse: true, extra: chipMessages }); setGoal(); setChallenge();
       const t0 = Date.now();
       const up = () => { const s = (Date.now() - t0) / 1000; $('#hdUp').textContent = $('#uptime').textContent = `${BK.pad(s / 3600)}:${BK.pad(s % 3600 / 60)}:${BK.pad(s % 60)}`; };
       up(); setInterval(up, 1000);

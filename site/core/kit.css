@@ -64,9 +64,22 @@ html[data-orient="h"] .v-only { display: none !important; }
 .bk-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: bkPulse calc(1.8s * var(--speed)) infinite; }
 @keyframes bkPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); } 70%,100% { box-shadow: 0 0 0 14px transparent; } }
 
-.bk-handles { list-style: none; display: flex; gap: 34px; align-items: center; justify-content: center; }
-.bk-handles li { display: flex; align-items: center; gap: 12px; font: 500 30px/1 var(--font-ui); color: var(--ink); }
-.bk-handles .bk-ico { font-size: 32px; color: var(--accent); }
+/* social chip (BK.socialChip): --h-size is the pill height; closed, it is a square with only the logo */
+.bk-handles { --h-size: 84px; --h-gap: calc(var(--h-size) * .13); display: inline-flex; align-items: center; width: fit-content; max-width: 100%; height: var(--h-size); padding: 0 calc(var(--h-gap) - 1.5px);
+  border-radius: 999px; background: var(--glass); border: 1.5px solid var(--glass-line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.bk-h-ico { position: relative; flex: none; width: calc(var(--h-size) - 2 * var(--h-gap)); height: calc(var(--h-size) - 2 * var(--h-gap)); overflow: hidden; border-radius: 999px; }
+.bk-h-tile { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: var(--accent); color: var(--on-accent, #0b0b10); font-size: calc(var(--h-size) * .42);
+  transform: translateY(100%); transition: transform .6s var(--ease); }
+.bk-h-tile.is-youtube { background: #ff0033; color: #fff; }
+.bk-h-tile.is-instagram { background: linear-gradient(45deg, #f9a13a, #e1306c 52%, #8134af); color: #fff; }
+.bk-h-tile.is-discord { background: #5865f2; color: #fff; }
+.bk-h-txt { position: relative; height: 100%; overflow: hidden; width: 0; transition: width .6s var(--ease); }
+.bk-h-line { position: absolute; left: 0; top: 0; height: 100%; max-width: 100vw; padding: 0 calc(var(--h-size) * .2) 0 calc(var(--h-size) * .18); white-space: nowrap;
+  font: 700 calc(var(--h-size) * .4)/calc(var(--h-size) - 3px) var(--font-ui); letter-spacing: -.005em; color: var(--ink); opacity: 0; transform: translateX(-36px); transition: transform .6s var(--ease), opacity .35s; }
+.bk-h-line b { color: var(--accent); }
+.bk-h-tile.on, .bk-h-line.on { transform: none; opacity: 1; }
+.bk-h-tile.off { transform: translateY(-100%); }
+.bk-h-line.off { opacity: 0; transform: translateX(28px); }
 
 /* ---------- avatar ---------- */
 .bk-avatar { position: absolute; pointer-events: none; }
@@ -96,7 +109,6 @@ html[data-orient="h"] .v-only { display: none !important; }
 
 .sc-avatar { left: 50%; bottom: 0; width: 1060px; height: 1180px; margin-left: -530px; z-index: 4; }
 .sc-bottom { position: absolute; left: 48px; right: 48px; bottom: 56px; z-index: 7; display: flex; justify-content: center; }
-.sc-bottom .bk-handles { height: 96px; padding: 0 40px; border-radius: 999px; background: var(--glass); border: 1.5px solid var(--glass-line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 
 /* scene vignette for legibility, sits above bg, below avatar */
 .sc-shade { position: absolute; inset: 0; z-index: 3; pointer-events: none;
@@ -155,8 +167,7 @@ html[data-orient="h"] .v-only { display: none !important; }
 /* bottom band */
 .lv-band { position: absolute; left: 0; width: 1080px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 36px 34px;
   background: linear-gradient(180deg, var(--band-top, rgba(8,8,12,.0)), var(--band-bot, rgba(8,8,12,.0))); }
-.lv-band-row { display: flex; align-items: center; justify-content: flex-start; gap: 16px; height: 50px; padding: 0 22px; border-radius: 999px; width: fit-content; max-width: 100%;
-  background: rgba(10,10,16,.55); border: 1.5px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.lv-band .bk-handles { --h-size: 60px; background: rgba(10,10,16,.62); }
 .lv-rot { position: relative; display: grid; height: 36px; overflow: hidden; }
 .lv-rot > div { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; font: 500 24px/1 var(--font-ui); opacity: 0; transform: translateY(100%); transition: all .6s var(--ease); }
 .lv-rot > div.on { opacity: 1; transform: none; }

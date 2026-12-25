@@ -21,12 +21,15 @@ window.BK_CONFIG = {
   /* Horizontal look: arcade (neon HUD) | vice (sunset city) | studio (your room artwork) */
   themeHorizontal: 'arcade',
 
-  /* Social handles. icon: youtube | instagram | x | twitch | discord | kick */
+  /* Social handles, shown one at a time in a small chip. The first one is the main one and stays on screen longest.
+     icon: youtube | instagram | discord | x | kick */
   handles: [
-    { icon: 'youtube',   text: '@bkrazyy' },
-    { icon: 'instagram', text: '@bkrazy' },
-    { icon: 'discord',   text: 'bkrazy' },
+    { icon: 'youtube',   text: '@bkrazy.gaming' },
+    { icon: 'instagram', text: '@bkrazy.gaming' },
+    { icon: 'discord',   text: 'bkrazy.gaming' },
   ],
+  /* Seconds. rest = live only: how long the chip stays closed (just the YouTube logo) between rounds. */
+  handleTimes: { rest: 12, main: 8, other: 4 },
 
   /* Starting Soon countdown. Either minutes from page load,
      or a fixed clock time "HH:MM" (survives OBS source reloads). */
@@ -159,7 +162,7 @@ window.BK_CONFIG = {
     live:      true,   // LIVE pill + uptime
     brackets:  true,   // thin HUD corner ticks on the cam
     seam:      true,   // accent line between cam and game
-    band:      true,   // bottom strip with rotating handles (when space exists)
+    band:      true,   // small chip with rotating handles (when space exists)
     goal:      false,  // follower/sub goal bar
     nowplaying: true,  // ♪ track chip (also gives viewers the music credit)
     challenge: false,  // persistent "Chat's Challenge" card

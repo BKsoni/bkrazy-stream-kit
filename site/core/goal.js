@@ -3,9 +3,11 @@
 (function () {
   'use strict';
   const KEY = 'bk-goal', STAT = 'bk-goal-status', POLL = 60000;
-  const DEF = { auto: false, key: '', handle: '@bkrazyy', step: 500, target: 0, label: '', alerts: true };
+  const HANDLE = (((window.BK_CONFIG || {}).handles || []).find(x => x.icon === 'youtube') || {}).text || '@bkrazy.gaming';
+  const RENAMED = ['@bkrazyy', 'bkrazyy'];   // old channel handles still saved in OBS: read them as the current one
+  const DEF = { auto: false, key: '', handle: HANDLE, step: 500, target: 0, label: '', alerts: true };
   const read = (k, d) => { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (_) { return Object.assign({}, d); } };
-  const prefs = () => read(KEY, DEF);
+  const prefs = () => { const p = read(KEY, DEF); if (RENAMED.includes(String(p.handle).trim().toLowerCase())) p.handle = HANDLE; return p; };
   const save = patch => { const p = Object.assign(prefs(), patch); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) {} return p; };
   const status = () => read(STAT, {});
   const setStatus = s => { try { localStorage.setItem(STAT, JSON.stringify(Object.assign({ t: Date.now() }, s))); } catch (_) {} };
@@ -56,5 +58,5 @@
     a.push({ name, t: Date.now() }); putSubs(a); return a;
   }
   const clearSubs = () => putSubs([]);
-  window.BKGoal = { prefs, save, status, fetchSubs, nextTarget, start, subs, addSub, clearSubs };
+  window.BKGoal = { HANDLE, prefs, save, status, fetchSubs, nextTarget, start, subs, addSub, clearSubs };
 })();

@@ -249,7 +249,7 @@
     <div class="two"><input id="gCur" type="number" placeholder="Current"><input id="gTgt" type="number" placeholder="Target"></div><button id="gSet">Set by hand</button>
     <div style="margin:8px 0 4px;color:#9a9aa6;font-size:12px">Or follow your real YouTube subscribers (checks every minute; the target moves up by itself when you reach it):</div>
     <input id="gKey" type="password" placeholder="YouTube API key" style="margin-bottom:5px" autocomplete="off">
-    <div class="two"><input id="gHandle" placeholder="@bkrazyy"><input id="gStep" type="number" placeholder="Goal step (500)"></div>
+    <div class="two"><input id="gHandle" placeholder="@bkrazy.gaming"><input id="gStep" type="number" placeholder="Goal step (500)"></div>
     <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:6px 0"><input type="checkbox" id="gAlert"> Show an alert when a new subscriber arrives</label>
     <div class="row"><button id="gGo">Go live</button><button id="gTest">Test</button><button id="gStop">Stop &amp; hide goal</button></div>
     <div id="gStat" style="margin-top:6px;font-size:12px;color:#9a9aa6"></div>
@@ -467,7 +467,7 @@
   $('gCur').value = cfg.goal.current; $('gTgt').value = cfg.goal.target;
   $('gSet').onclick = () => { if (+$('gTgt').value) BKGoal.save({ target: +$('gTgt').value }); send({ type: 'goal', current: +$('gCur').value, target: +$('gTgt').value }); };
   const gp = BKGoal.prefs(); $('gKey').value = gp.key; $('gHandle').value = gp.handle; $('gStep').value = gp.step; $('gAlert').checked = gp.alerts !== false;
-  const gSave = auto => BKGoal.save({ key: $('gKey').value.trim(), handle: $('gHandle').value.trim() || '@bkrazyy', step: +$('gStep').value || 500, alerts: $('gAlert').checked, auto });
+  const gSave = auto => BKGoal.save({ key: $('gKey').value.trim(), handle: $('gHandle').value.trim() || BKGoal.HANDLE, step: +$('gStep').value || 500, alerts: $('gAlert').checked, auto });
   const gShow = (name, on) => { const b = [...document.querySelectorAll('#widgets button')].find(x => x.textContent.trim() === name); if (b) b.classList.toggle('on', on); send({ type: 'widget', name, on }); };
   $('gGo').onclick = () => { gSave(true); BKGoal.save({ target: 0 }); gShow('goal', true); send({ type: 'goalcfg' }); $('gStat').textContent = 'Starting…'; };
   $('gStop').onclick = () => { gSave(false); gShow('goal', false); $('gStat').textContent = 'Stopped. Goal hidden.'; };
