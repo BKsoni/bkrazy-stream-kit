@@ -13,6 +13,7 @@
 <script src="core/replay.js"></script>
 <script src="core/sfx.js"></script>
 <script src="core/moments.js"></script>
+<script src="core/focus.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -28,6 +29,10 @@
   .modes { display: flex; gap: 6px; margin-bottom: 6px } .modes:empty { display: none }
   .modes button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; border-radius: 10px }
   .modes button.on { animation: mdPulse 1.4s ease-in-out infinite alternate } @keyframes mdPulse { to { box-shadow: 0 0 0 3px rgba(198,255,61,.25) } }
+  #modeBtns { display: contents } #focusBtn { touch-action: none; user-select: none }
+  .fcam { position: relative; max-width: 420px; margin: 0 auto; border-radius: 10px; overflow: hidden; border: 1px solid #34343d; background: #0b0b0e; aspect-ratio: 16/9; touch-action: none; user-select: none; cursor: grab }
+  .fcam img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none } .fcam img:not([src]) { visibility: hidden } .fcam img.mir { transform: scaleX(-1) }
+  .fcam i { position: absolute; border: 2px solid #c6ff3d; border-radius: 4px; box-shadow: 0 0 0 999px rgba(0,0,0,.55); pointer-events: none }
   .tabs { display: flex; gap: 2px }
   .tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: #9a9aa6; padding: 7px 4px; font-size: 12px }
   .tabs button.on { color: #c6ff3d; border-bottom-color: #c6ff3d; background: none }
@@ -145,7 +150,7 @@
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
-  <div class="modes" id="modes"></div>
+  <div class="modes" id="modes"><span id="modeBtns"></span><button id="focusBtn" title="Hold it down: your cam fills the screen. Let go: back to the game"></button></div>
   <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="replay">🎬 Replay</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
@@ -229,7 +234,7 @@
       <div class="row" style="margin-bottom:6px"><button id="dAuto">Off</button><span class="note" style="margin:0">Fresh trending mix each time the Starting scene appears</span></div>
       <div class="chips" id="dPool"></div><div class="note">Tick the categories it may pick from (none ticked = all).</div></details>
   </div>
-  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop · G guitar mode</p>
+  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop · G guitar mode · hold F face focus</p>
 </div>
 
 <!-- ============ CHAT  (the chatting scene) ============ -->
@@ -249,6 +254,18 @@
 
 <!-- ============ LIVE ============ -->
 <div class="pane" data-pane="live">
+  <details id="fcBox"><summary>🎯 Face focus <span id="fcSum" class="off"></span></summary>
+    <p class="note" style="margin:0 0 6px">Hold the key: your cam fills the screen, zoomed in on your face. Let go: back to the game. Drag the picture to put the green box around your face.</p>
+    <div class="fcam" id="fcCam"><img id="fcImg" alt=""><i id="fcFrame" hidden></i></div>
+    <div class="volrow" style="margin:8px 0"><span>Zoom</span><input id="fcZoom" type="range" min="100" max="350"><span id="fcZoomN" style="width:34px"></span></div>
+    <div class="row" style="margin-bottom:6px"><select id="fcPick" style="flex:1;width:auto"></select><button id="fcMir">Mirror</button><button id="fcShot">New picture</button></div>
+    <details><summary>Set the key (once)</summary>
+      <p class="note" style="margin-top:0">OBS only reports a key going down, so holding needs one small script.<br>
+      1. <a href="obs/bk-hold.lua" download style="color:#c6ff3d">Download bk-hold.lua</a> and keep it somewhere it can stay, like Documents.<br>
+      2. OBS → <b>Tools → Scripts → ＋</b> and choose that file.<br>
+      3. OBS → <b>Settings → Hotkeys</b>, search <b>BK Hold</b>, and set <b>BK Hold: Face focus</b> to a key your game doesn't use.<br>
+      OBS keeps scripts per scene collection, so do it in each collection you stream with. This panel has to be open and linked.</p></details>
+  </details>
   <h2>Widgets</h2><div class="row" id="widgets"></div>
   <details open><summary>Test alert</summary>
     <div class="two"><select id="aKind"><option value="subscribe">Subscriber</option><option value="follow">Follow</option><option value="sub">Member / Sub</option><option value="superchat">Super Chat</option><option value="raid">Raid</option></select><input id="aUser" placeholder="Username" value="NeonDrifter"></div>
@@ -637,7 +654,7 @@
     } else w.hidden = true;
   }
   /* ---------- instant replay + OBS link ---------- */
-  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)' };
+  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)', 'hold.focus': 'hold any free key' };
   BKReplay.init({ send, toast, notify: () => paintReplay() });
   BKActions.bridge();
   BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
@@ -670,13 +687,13 @@
     const m = $('obsMsg'); m.textContent = 'Setting up…';
     try {
       const base = location.href.split(/[?#]/)[0].replace(/control\.html$/, '');
-      const { W, H } = await BKReplay.setupObs(base); const n = await BKActions.setupObs();
+      const { W, H } = await BKReplay.setupObs(base); const n = await BKActions.setupObs(); await BKFocus.setupObs().catch(e => toast(e.message));
       m.innerHTML = `Done. Created the <b>${BKReplay.SCENE}</b> scene (${W}×${H}) and ${n ? n + ' hotkey trigger(s) in' : 'checked'} <b>${BKActions.SCENE}</b>. Now bind the hotkeys below.`;
     } catch (e) { m.textContent = e.message; }
   };
   function paintKeys() {
-    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Modes'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
-      <code>${a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
+    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Modes', 'Hold'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
+      <code>${a.hold ? 'BK Hold: ' + esc(a.label) + ' (needs the script: Live tab → Face focus)' : a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
       + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
   }
   BKOBS.onStatus(s => { paintReplay(); const m = $('obsMsg'); if (s.ready) m.textContent = 'Linked. Click “Set up OBS scenes” once.'; else if (s.error) m.textContent = s.error; });
@@ -686,14 +703,53 @@
   /* ---------- modes: one press in, one press back (config.js → moments) ---------- */
   function paintModes() {
     const cur = (BKMoments.active() || {}).id;
-    $('modes').innerHTML = '';
+    $('modeBtns').innerHTML = '';
     Object.entries(BKMoments.defs).forEach(([id, d]) => {
       const on = id === cur, b = btn(`${d.emoji || '★'} ${on ? 'Stop' : ''} ${d.label || id}`, () => BKActions.run('mode.' + id), on);
-      b.title = on ? 'Back to the scene you came from' : `Switch to ${d.label || id} in one click`; $('modes').appendChild(b);
+      b.title = on ? 'Back to the scene you came from' : `Switch to ${d.label || id} in one click`; $('modeBtns').appendChild(b);
     });
   }
   BKMoments.init({ send: m => send(m), sendLevel: v => { try { bc && bc.postMessage({ type: 'level', v, _id: 'l' + Date.now() + Math.random() }); } catch (_) {} }, toast, notify: paintModes, musicOn: () => !!(M.st && M.st.playing) });
-  paintModes(); paintKeys();
+  paintModes();
+
+  /* ---------- face focus: on while you hold (core/focus.js) ---------- */
+  function paintFocus() {
+    const b = $('focusBtn'), f = BKFocus.framing(), v = BKFocus.video, im = $('fcImg');
+    b.textContent = `${BKFocus.cfg.emoji} ${BKFocus.on ? 'Let go to leave' : 'Hold: ' + BKFocus.cfg.label}`; b.classList.toggle('on', BKFocus.on);
+    $('fcSum').textContent = !BKOBS.ready ? '· OBS not linked' : BKFocus.ready ? '' : '· no camera set up yet';
+    $('fcZoom').value = Math.round(f.zoom * 100); $('fcZoomN').textContent = f.zoom.toFixed(1) + '×';
+    $('fcMir').classList.toggle('on', BKFocus.mirror); im.classList.toggle('mir', BKFocus.mirror);
+    const box = $('fcFrame'); box.hidden = !(v && im.naturalWidth); if (box.hidden) return;
+    const iw = im.naturalWidth, ih = im.naturalHeight, w = Math.min(iw, ih * v.W / v.H) / f.zoom / iw, h = w * iw * v.H / v.W / ih;
+    const at = (c, s) => Math.max(0, Math.min(1 - s, c - s / 2)) * 100 + '%';
+    Object.assign(box.style, { width: w * 100 + '%', height: h * 100 + '%', left: at(f.x, w), top: at(f.y, h) });
+  }
+  async function focusShot() {
+    if (!BKOBS.ready) return;
+    try {
+      const [all, cur, img] = [await BKFocus.cameras(), await BKFocus.camera(), await BKFocus.snapshot()];
+      $('fcPick').innerHTML = all.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('') || '<option>No camera in OBS</option>';
+      if (img) { $('fcImg').onload = () => { $('fcCam').style.aspectRatio = $('fcImg').naturalWidth + '/' + $('fcImg').naturalHeight; paintFocus(); }; $('fcImg').src = img; }
+    } catch (e) { toast(e.message); }
+  }
+  BKFocus.init({ send: m => send(m), toast, notify: paintFocus, baseUrl: location.href.split(/[?#]/)[0].replace(/control\.html$/, '') });
+  { const b = $('focusBtn'), up = () => { if (BKFocus.held) BKFocus.release(); };
+    b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} BKFocus.press(); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = up;
+    let fKey = false;                                                 // F works like the button while the dock has focus
+    addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName)) { fKey = true; BKFocus.press(); } });
+    addEventListener('keyup', e => { if (fKey && e.key.toLowerCase() === 'f') { fKey = false; up(); } });
+    addEventListener('blur', () => { if (fKey) { fKey = false; up(); } });
+    const cam = $('fcCam'); let from = null;
+    cam.onpointerdown = e => { const f = BKFocus.framing(); from = { px: e.clientX, py: e.clientY, x: f.x, y: f.y }; cam.setPointerCapture(e.pointerId); };
+    cam.onpointermove = e => { if (!from) return; const c = v => Math.max(0, Math.min(1, v)); BKFocus.setFraming({ x: c(from.x + (e.clientX - from.px) / cam.clientWidth), y: c(from.y + (e.clientY - from.py) / cam.clientHeight) }); paintFocus(); };
+    cam.onpointerup = cam.onpointercancel = () => { from = null; }; }
+  $('fcZoom').oninput = e => { BKFocus.setFraming({ zoom: e.target.value / 100 }); paintFocus(); };
+  $('fcMir').onclick = () => { BKFocus.setMirror(!BKFocus.mirror); paintFocus(); };
+  $('fcShot').onclick = focusShot; $('fcBox').addEventListener('toggle', e => { if (e.target === $('fcBox') && $('fcBox').open) focusShot(); });
+  $('fcPick').onchange = e => BKFocus.setCamera(e.target.value).then(focusShot).catch(x => toast(x.message));
+  BKOBS.onStatus(s => { paintFocus(); if (s.ready && $('fcBox').open) focusShot(); });
+  paintFocus(); paintKeys();
 
   /* ---------- soundboard ---------- */
   const SKEYS = n => n <= 9 ? `Num ${n}` : 'Num 0 = Stop · slot 10: any';

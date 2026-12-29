@@ -8,6 +8,8 @@
    hidden source in the OBS scene "BK Hotkeys", named "⚡ <label> [<id>]". In OBS → Settings → Hotkeys, bind
    "Show '⚡ Play replay [replay.play]'" to a key. Pressing it shows the source; the dock sees that over the
    WebSocket, runs the action, and hides the source again, ready for the next press.
+   Hold actions (id starts with "hold.", { hold: true, down, up }): on while the key is down. OBS hotkeys do not report the key
+   going up, so site/obs/bk-hold.lua (added once in OBS → Tools → Scripts) shows the source on key down and hides it on key up.
    A future soundboard only needs BKActions.define('sound.airhorn', …) and one "Set up OBS" click. */
 (function () {
   const SCENE = 'BK Hotkeys';
@@ -60,17 +62,25 @@
     await refreshItems();
     return added;
   }
+  /* a hold source must be hidden again before the next key down can show it (it stays shown if only OBS's own "Show" was bound) */
+  async function rearm(id) {
+    const OBS = window.BKOBS; if (!OBS.ready) return;
+    try { for (const [sceneItemId, x] of items) if (x === id) { if ((await OBS.call('GetSceneItemEnabled', { sceneName: SCENE, sceneItemId })).sceneItemEnabled) await OBS.call('SetSceneItemEnabled', { sceneName: SCENE, sceneItemId, sceneItemEnabled: false }); } } catch (_) {}
+  }
   function bridge() {
     const OBS = window.BKOBS; if (!OBS) return;
-    OBS.onStatus(s => { if (s.ready) setupObs({ topUp: true }).catch(() => {}).then(refreshItems); });
+    OBS.onStatus(s => { if (s.ready) setupObs({ topUp: true }).catch(() => {}).then(refreshItems).then(() => defs.forEach((d, id) => d.hold && rearm(id))); });
     OBS.on('SceneItemCreated', d => { if (d.sceneName === SCENE) refreshItems(); });
     OBS.on('SceneItemEnableStateChanged', async d => {
-      if (d.sceneName !== SCENE || !d.sceneItemEnabled) return;
+      if (d.sceneName !== SCENE) return;
       let id = items.get(d.sceneItemId); if (!id) id = (await refreshItems()).get(d.sceneItemId);
+      const def = defs.get(id);
+      if (def && def.hold) return void (d.sceneItemEnabled ? def.down : def.up)();       // shown = key down, hidden = key up
+      if (!d.sceneItemEnabled) return;
       OBS.call('SetSceneItemEnabled', { sceneName: SCENE, sceneItemId: d.sceneItemId, sceneItemEnabled: false }).catch(() => {});
       if (id) run(id, null, 'hotkey');
     });
   }
 
-  window.BKActions = { define, list, run, onRun, setupObs, bridge, SCENE };
+  window.BKActions = { define, list, run, onRun, setupObs, rearm, bridge, SCENE };
 })();

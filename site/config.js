@@ -197,6 +197,19 @@ window.BK_CONFIG = {
     },
   },
 
+  /* ---------------- FACE FOCUS (hold a key) ----------------
+     While you hold the key your cam fills the screen, zoomed in on your face; let go and you are back in the game.
+     Frame your face and pick the camera in the control panel (Live tab → Face focus). */
+  focus: {
+    label: 'Face focus', emoji: '🎯',
+    zoom: 1.7,              // how close: 1 = whole cam. The panel's slider overrides these
+    zoomVertical: 1.15,     // same, for a 1080 × 1920 canvas
+    flyMs: 260,             // how fast the cam flies in
+    meter: 'Tilt meter',    // fills while you hold, faster when you are loud
+    levels: ['CALM', 'SALTY', 'TILTED', 'FULL TILT'],
+    lines: ['WHIFFED!', 'BRO, WHAT?', 'AIM KAHAN HAI?', 'THAT WAS LAG', 'DON’T CLIP THAT', 'EK AUR CHANCE'],   // one at random, '' = none
+  },
+
   /* Instant replay (control panel → Replay tab). OBS keeps the last few seconds in its Replay Buffer;
      set OBS → Settings → Output → Replay Buffer → Maximum Replay Time to at least `seconds`. */
   replay: {

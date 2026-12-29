@@ -86,6 +86,8 @@
     if (busy) { stop(); return; }
     if (!OBS().ready) throw new Error('Connect OBS first');
     if (!latest) throw new Error('No replay yet: press your Save key first');
+    if (window.BKFocus) await BKFocus.release();      // still holding face focus: go back to the game first
+    if (busy) return;
     busy = true; aborted = false; notify();
     const o = OBS(), { seconds, speed, sound } = opts();
     const stopped = new Promise(r => { abort = r; });
