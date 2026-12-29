@@ -2,6 +2,7 @@
    Used by the control dock only. The password is kept in this browser's localStorage, never in a file.
 
    BKOBS.call(requestType, data)  → Promise<responseData>
+   BKOBS.batch([[type, data], …])  → many requests in one go, in order; { perFrame: true } = timed by OBS video frames
    BKOBS.on(eventType, fn)         → listen to an OBS event ('*' = every event)
    BKOBS.onStatus(fn)              → fn({ ready, state, error })
    BKOBS.connect(settings?) / disconnect() / settings() */
@@ -40,9 +41,13 @@
           d.authentication = await sha256b64((await sha256b64(s.password + m.d.authentication.salt)) + m.d.authentication.challenge);
         }
         sock.send(JSON.stringify({ op: 1, d }));
-      } else if (m.op === 2) setState('ready');                      // Identified
+      } else if (m.op === 2) { if (!ready) setState('ready'); }        // Identified. Also the answer to subscribe(): not a new link then
       else if (m.op === 5) fire(m.d.eventType, m.d.eventData || {});
-      else if (m.op === 7) {
+      else if (m.op === 9) {                                         // answer to batch()
+        const p = pending.get(m.d.requestId); if (!p) return; pending.delete(m.d.requestId);
+        const bad = m.d.results.find(r => !r.requestStatus.result);
+        bad ? p.fail(new Error(bad.requestStatus.comment || ('OBS error ' + bad.requestStatus.code))) : p.ok(m.d.results.map(r => r.responseData || {}));
+      } else if (m.op === 7) {
         const p = pending.get(m.d.requestId); if (!p) return; pending.delete(m.d.requestId);
         m.d.requestStatus.result ? p.ok(m.d.responseData || {}) : p.fail(Object.assign(new Error(m.d.requestStatus.comment || ('OBS error ' + m.d.requestStatus.code)), { code: m.d.requestStatus.code }));
       }
@@ -67,12 +72,21 @@
       setTimeout(() => { if (pending.has(requestId)) { pending.delete(requestId); fail(new Error(requestType + ' timed out')); } }, 8000);
     });
   }
+  function batch(list, { perFrame = false } = {}) {
+    if (!ready) return Promise.reject(new Error('Not connected to OBS'));
+    const requestId = 'bk' + (++seq);
+    return new Promise((ok, fail) => {
+      pending.set(requestId, { ok, fail });
+      ws.send(JSON.stringify({ op: 8, d: { requestId, haltOnFailure: false, executionType: perFrame ? 1 : 0, requests: list.map(([requestType, requestData]) => ({ requestType, requestData })) } }));
+      setTimeout(() => { if (pending.has(requestId)) { pending.delete(requestId); fail(new Error('OBS batch timed out')); } }, 8000);
+    });
+  }
   /* add high-volume events only while they are needed, e.g. subscribe(1 << 16) = InputVolumeMeters; subscribe(0) = back to normal */
   function subscribe(extra) { subs = BASE | extra; if (ready) ws.send(JSON.stringify({ op: 3, d: { eventSubscriptions: subs } })); }
   function fire(type, data) { [...(handlers.get(type) || []), ...(handlers.get('*') || [])].forEach(fn => { try { fn(data, type); } catch (e) { console.error(e); } }); }
   function on(type, fn) { if (!handlers.has(type)) handlers.set(type, []); handlers.get(type).push(fn); return () => handlers.set(type, handlers.get(type).filter(f => f !== fn)); }
   function onStatus(fn) { statusFns.push(fn); fn(status()); }
 
-  window.BKOBS = { connect, disconnect, call, on, subscribe, onStatus, settings, get ready() { return ready; }, status };
+  window.BKOBS = { connect, disconnect, call, batch, on, subscribe, onStatus, settings, get ready() { return ready; }, status };
   if (settings().auto) setTimeout(() => connect(), 300);
 })();

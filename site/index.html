@@ -38,7 +38,7 @@
      (any other params pass through, e.g. ?scene=live&layout=classic). No scene → this hub page. */
   (function () {
     const q = new URLSearchParams(location.search), sc = q.get('scene');
-    if (!['starting', 'chatting', 'live', 'brb', 'ending', 'music', 'replay'].includes(sc)) return;
+    if (!['starting', 'chatting', 'live', 'brb', 'ending', 'music', 'replay', 'focus'].includes(sc)) return;
     q.delete('scene');
     const rest = q.toString();
     location.replace(`scenes/${sc}.html${rest ? '?' + rest : ''}${location.hash}`);
@@ -65,6 +65,7 @@
     { id: 'chatting', name: 'Chatting', note: 'Big cam + live chat', q: 'preview=1' },
     { id: 'chatting', name: 'Guitar mode', note: 'One press from the control panel', q: 'preview=1&moment=guitar' },
     { id: 'live', name: 'Main Live', note: 'Transparent overlay', q: 'preview=1&demo=1' },
+    { id: 'focus', name: 'Face focus', note: 'Hold a key: full-screen face cam', q: 'preview=1&demo=1' },
     { id: 'brb', name: 'Be Right Back', note: 'Away timer · rotating lines' },
     { id: 'ending', name: 'Stream Ended', note: 'Next stream · subscribe CTA' },
   ];

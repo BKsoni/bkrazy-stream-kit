@@ -85,10 +85,10 @@
       if (s.music) send({ type: 'music', action: 'play' });
     } finally { listen(false).catch(() => {}); busy = false; notify(); }
   }
-  const toggle = id => { const s = active(); return s && s.id === id ? stop() : start(id); };
+  const toggle = async id => { if (window.BKFocus) await BKFocus.release(); const s = active(); return s && s.id === id ? stop() : start(id); };
 
-  /* you switched scenes by hand (or OBS was restarted): the mode is over. A replay in between does not count. */
-  const left = name => { const s = active(); return s && s.target && name && name !== s.target && name !== BKReplay.SCENE; };
+  /* you switched scenes by hand (or OBS was restarted): the mode is over. A replay or face focus in between does not count. */
+  const left = name => { const s = active(); return s && s.target && name && name !== s.target && name !== BKReplay.SCENE && name !== (window.BKFocus || {}).SCENE; };
 
   function init(o) {
     ({ send = send, sendLevel = sendLevel, toast = toast, notify = notify, musicOn = musicOn } = o);
@@ -102,5 +102,5 @@
     });
   }
 
-  window.BKMoments = { init, start, stop, toggle, active, defs };
+  window.BKMoments = { init, start, stop, toggle, active, listen, defs };
 })();

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKRazy · Face Focus</title>
+<link rel="stylesheet" href="../core/kit.css">
+<link rel="stylesheet" href="../core/kit-h.css">
+<script src="../config.js"></script>
+<script src="../core/kit.js"></script>
+<style>
+  /* Face focus, on while a key is held (core/focus.js). Two sources use this page:
+       ?scene=focus             the HUD, on top of the cam. Everything stays near the edges, the middle is for the face.
+       ?scene=focus&layer=back  the backdrop under the cam, seen when the cam background is keyed out.
+     Idle = fully transparent and nothing animating. */
+  html[data-scene="focus"] .bk-np { display: none !important; }
+  #fx { position: absolute; inset: 0; overflow: hidden; visibility: hidden; --t: 0; --hot: color-mix(in srgb, #ff2f3d calc(var(--t) * 100%), var(--accent)); transition: visibility 0s .2s; }
+  #fx.on { visibility: visible; transition: none; }
+  #fx > * { opacity: 0; transition: opacity .16s, transform .16s; }
+  #fx.on > * { opacity: 1; }
+
+  /* backdrop */
+  .fc-back { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 45%, color-mix(in srgb, var(--accent) 42%, var(--bg-2)), var(--bg-2) 55%, var(--bg-1)); overflow: hidden; }
+  .fc-back i { position: absolute; left: 50%; top: 45%; width: 2600px; height: 2600px; margin: -1300px 0 0 -1300px;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--accent) 26%, transparent) 0 5deg, transparent 5deg 15deg);
+    -webkit-mask: radial-gradient(circle, transparent 12%, #000 60%); mask: radial-gradient(circle, transparent 12%, #000 60%); }
+  .fc-back b { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font: 400 430px/1 var(--font-display); letter-spacing: .02em; color: transparent; -webkit-text-stroke: 4px color-mix(in srgb, var(--ink) 16%, transparent); white-space: nowrap; }
+  html[data-orient="v"] .fc-back b { font-size: 330px; top: 8%; }
+  #fx.on .fc-back i { animation: fcSpin 40s linear infinite; } @keyframes fcSpin { to { transform: rotate(360deg); } }
+
+  /* HUD */
+  .fc-vig { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 78% at 50% 48%, transparent 62%, rgba(0,0,0,.62)); box-shadow: inset 0 0 calc(40px + var(--t) * 150px) color-mix(in srgb, var(--hot) calc(25% + var(--t) * 50%), transparent); }
+  .fc-lines { position: absolute; inset: -20%; background: repeating-conic-gradient(from 0deg at 50% 48%, transparent 0 3.1deg, color-mix(in srgb, var(--ink) 60%, transparent) 3.1deg 3.5deg, transparent 3.5deg 7.3deg, color-mix(in srgb, var(--hot) 80%, transparent) 7.3deg 7.9deg, transparent 7.9deg 11deg);
+    -webkit-mask: radial-gradient(ellipse 52% 54% at 50% 48%, transparent 72%, #000); mask: radial-gradient(ellipse 52% 54% at 50% 48%, transparent 72%, #000); }
+  #fx.on .fc-lines { opacity: calc(.3 + var(--t) * .5); animation: fcJit .24s steps(3) infinite; } @keyframes fcJit { 33% { transform: rotate(2.3deg); } 66% { transform: rotate(-1.7deg); } }
+  .fc-c { position: absolute; width: 120px; height: 120px; border: 0 solid var(--hot); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--hot) 60%, transparent)); }
+  .fc-c.a { left: 44px; top: 44px; border-width: 9px 0 0 9px; transform: translate(-50px,-50px); } .fc-c.b { right: 44px; top: 44px; border-width: 9px 9px 0 0; transform: translate(50px,-50px); }
+  .fc-c.c { left: 44px; bottom: 44px; border-width: 0 0 9px 9px; transform: translate(-50px,50px); } .fc-c.d { right: 44px; bottom: 44px; border-width: 0 9px 9px 0; transform: translate(50px,50px); }
+  #fx.on .fc-c { transform: none; transition: transform .35s cubic-bezier(.3,1.6,.5,1) .1s, opacity .1s .1s; }
+  .fc-rec { position: absolute; left: 92px; top: 84px; display: flex; align-items: center; gap: 16px; padding: 14px 24px 14px 18px; background: rgba(8,8,12,.82); border-left: 8px solid var(--hot); font: 700 30px/1 var(--font-ui); letter-spacing: .16em; color: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .fc-rec i { width: 20px; height: 20px; border-radius: 50%; background: #ff3b3b; } #fx.on .fc-rec i { animation: fcBlink 1s steps(2) infinite; } @keyframes fcBlink { 50% { opacity: .15; } }
+  .fc-rec span { font: 500 28px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-dim); min-width: 4.2ch; }
+  .fc-line { position: absolute; left: 96px; bottom: 96px; max-width: 900px; font: 400 128px/.95 var(--font-display); text-transform: uppercase; color: var(--ink); text-shadow: 6px 6px 0 var(--hot), 0 0 46px rgba(0,0,0,.75); transform: translateY(40px) rotate(-3deg) scale(.7); transform-origin: 0 100%; }
+  #fx.on .fc-line { transform: rotate(-3deg); transition: transform .4s cubic-bezier(.3,1.7,.5,1) .22s, opacity .12s .22s; }
+  .fc-tilt { position: absolute; right: 96px; bottom: 100px; width: 430px; padding: 18px 22px 20px; background: rgba(8,8,12,.82); border-right: 8px solid var(--hot); color: var(--ink); }
+  .fc-tilt div { display: flex; justify-content: space-between; align-items: baseline; font: 700 24px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; }
+  .fc-tilt div b { font: 400 38px/1 var(--font-display); letter-spacing: .03em; color: var(--hot); }
+  .fc-bar { display: flex; gap: 5px; margin-top: 14px; } .fc-bar i { flex: 1; height: 24px; background: rgba(255,255,255,.15); transform: skewX(-14deg); } .fc-bar i.f { background: var(--hot); }
+  #fx.max .fc-tilt { animation: fcShake .12s linear infinite; } @keyframes fcShake { 25% { transform: translate(4px,-3px); } 75% { transform: translate(-4px,3px); } }
+  .fc-flash { position: absolute; inset: 0; background: #fff; }
+  #fx .fc-flash, #fx.on .fc-flash { opacity: 0; } #fx.on .fc-flash { animation: fcFlash .32s ease-out .12s; } @keyframes fcFlash { 0% { opacity: .5; } 100% { opacity: 0; } }
+  html[data-orient="v"] .fc-rec { top: 130px; left: 80px; } html[data-orient="v"] .fc-line { left: 72px; right: 72px; bottom: 330px; }
+  html[data-orient="v"] .fc-tilt { left: 72px; right: 72px; width: auto; bottom: 160px; }
+  .bk-still #fx, .bk-still #fx * { animation: none !important; transition: none !important; }
+  /* ?preview=1: a stand-in face under the HUD */
+  #demo { position: absolute; inset: 0; background: linear-gradient(180deg, #46506b, #232838); }
+  #demo svg { position: absolute; left: 50%; bottom: 0; height: 92%; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="demo" hidden><svg viewBox="0 0 400 400" fill="#8d97b0"><circle cx="200" cy="170" r="105"/><path d="M20 400c10-90 80-125 180-125s170 35 180 125z"/></svg></div>
+  <div id="fx"></div>
+</div>
+<script>
+  const { $, esc } = BK, fx = $('#fx'), F = BK.cfg.focus || {}, BACK = new URLSearchParams(location.search).get('layer') === 'back', BARS = 14;
+  const LEVELS = F.levels && F.levels.length ? F.levels : [''];
+  fx.innerHTML = BACK ? `<div class="fc-back"><i></i><b>${esc(BK.cfg.channel)}</b></div>`
+    : `<div class="fc-vig"></div><div class="fc-lines"></div><i class="fc-c a"></i><i class="fc-c b"></i><i class="fc-c c"></i><i class="fc-c d"></i>
+      <div class="fc-rec"><i></i>FACE CAM <span id="time">0.0s</span></div><div class="fc-line" id="line"></div>
+      ${F.meter ? `<div class="fc-tilt"><div>${esc(F.meter)}<b id="lvl"></b></div><div class="fc-bar">${'<i></i>'.repeat(BARS)}</div></div>` : ''}<div class="fc-flash"></div>`;
+  const bars = [...fx.querySelectorAll('.fc-bar i')];
+  let timer = null, t0 = 0, heat = 0, voice = 0;
+  function paint() {
+    fx.style.setProperty('--t', heat.toFixed(3)); fx.classList.toggle('max', heat >= .97);
+    $('#time').textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    if (!bars.length) return;
+    bars.forEach((b, i) => b.classList.toggle('f', i < Math.round(heat * BARS)));
+    $('#lvl').textContent = LEVELS[Math.min(LEVELS.length - 1, Math.floor(heat * LEVELS.length))];
+  }
+  function show(m) {
+    clearInterval(timer); fx.classList.toggle('on', !!m.on);
+    if (BACK || !m.on) return;
+    $('#line').textContent = m.line || ''; t0 = Date.now(); heat = .06; voice = 0; paint();
+    // full in about 9 s of holding, about 3 s when shouting
+    timer = setInterval(() => { heat = Math.min(1, heat + .011 + voice * .026); voice *= .8; paint(); }, 100);
+  }
+  BK.boot({
+    scene: 'focus', background: false,
+    ready() {
+      BK.on(m => { if (m.type === 'focus') show(m); if (m.type === 'level') voice = Math.max(voice, +m.v || 0); });
+      if (BK.flags.preview) $('#demo').hidden = BACK;
+      if (BK.flags.still) { show({ on: true, line: (F.lines || [])[0] }); clearInterval(timer); if (!BACK) { heat = .68; t0 = Date.now() - 4200; paint(); } }
+      else if (BK.flags.preview) { const loop = () => { show({ on: true, line: (F.lines || [])[Math.floor(Math.random() * (F.lines || []).length)] }); setTimeout(() => show({ on: false }), 6000); }; loop(); setInterval(loop, 7500); }
+    },
+  }).then(() => { if (window.obsstudio) window.obsstudio.onVisibilityChange = null; });    // not a stop of its own: the music keeps the preset of the scene you came from
+</script>
+</body>
+</html>

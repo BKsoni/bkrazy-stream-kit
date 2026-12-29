@@ -20,6 +20,10 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
   `core/sfx.js` (soundboard: sounds in IndexedDB, played by the music source; slot actions `sound.1`…`sound.10`, `sound.stop`).
   The WebSocket password lives only in the dock's localStorage; never write it to a file.
 
+- **Face focus** (`config.js` → `focus`): held key = cam flies to a full-screen close-up. `core/focus.js` (dock) builds the OBS scene "BK Face Focus" (the previous scene nested
+  at the bottom so all audio carries on, backdrop, cam, HUD) and animates the cam with `BKOBS.batch(…, { perFrame: true })`; `scenes/focus.html` is the HUD and, with `&layer=back`, the backdrop.
+  Another hold feature = `BKActions.define('hold.<name>', { hold: true, down, up, run })`; the OBS script picks it up by itself.
+
 - **Modes** (`config.js` → `moments`, e.g. guitar): one press borrows a kit scene, gives it another theme and text, and cuts OBS there; the next press goes back.
   To add one: a config block plus a theme folder. The header button, the `mode.<id>` action and its OBS hotkey trigger appear by themselves. `core/moments.js` (dock)
   runs it (`start` / `stop` / `toggle`); `setMoment` in `core/kit.js` does the swap inside the scene; a scene reads `BK.moment` and gets `onMoment`.
@@ -32,5 +36,5 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 3. Keep each asset under 15 MB; prefer JPG/WebP and short MP4 loops.
 4. Do not commit secrets, and never put real passwords or stream keys in any file.
 5. Put changes on a branch and open a pull request; do not push straight to `main`.
-6. Keep the OBS URL scheme stable: `/?scene=starting|chatting|live|brb|ending|music|replay` and `/control.html`. OBS sources depend on it.
+6. Keep the OBS URL scheme stable: `/?scene=starting|chatting|live|brb|ending|music|replay|focus` and `/control.html`. OBS sources depend on it.
 7. Describe the change in the PR in one or two plain sentences (a streamer, not an engineer, will read it).

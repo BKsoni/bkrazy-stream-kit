@@ -60,6 +60,15 @@ Because they all share one origin, the control dock can drive every scene live.
 - **Hotkey while in-game:** OBS → Settings → Hotkeys → *BK Hotkeys* → Show "⚡ Guitar mode [mode.guitar]". Pick a free key, e.g. F10.
 - It cuts to your chatting scene in the guitar look, pauses the background music, and takes you back when you press again. Text lives in `site/config.js` → `moments`.
 
+## Face focus (hold a key)
+
+Hold the key and your cam flies out of its corner into a full-screen close-up; let go and it flies back into the game. Game sound, mic and music carry on.
+
+- **Try it:** hold 🎯 *Hold: Face focus* at the top of the control dock (or `F` while the dock has focus). The OBS scene `BK Face Focus` is created by itself once the OBS link is on; don't delete it.
+- **Frame your face:** dock → Live → Face focus. Drag the picture so the green box sits on your face, and set the zoom.
+- **Key while in-game (once per scene collection):** download `site/obs/bk-hold.lua` (link in the same place), add it in OBS → Tools → Scripts → ＋, then OBS → Settings → Hotkeys → search *BK Hold* → set *BK Hold: Face focus*. OBS does not report a key being let go, the script does. Don't bind *Show "⚡ Face focus"* for this.
+- Text, zoom and the meter live in `site/config.js` → `focus`. It works on OBS's main canvas, not on the separate Aitum Vertical canvas.
+
 ## Daily use
 
 - **Change text, schedule, handles, theme:** edit `site/config.js` on github.com (pencil icon) → Commit. About a minute later OBS updates.
