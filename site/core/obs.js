@@ -9,6 +9,7 @@
   const KEY = 'bk-obs';
   const ls = { get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } },
                set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} } };
+  const BASE = 2047; let subs = BASE;                              // 2047 = every normal event
   let ws = null, ready = false, state = 'off', error = '', retry = null, seq = 0, wantOpen = false;
   const pending = new Map(), handlers = new Map(), statusFns = [];
 
@@ -33,7 +34,7 @@
     sock.onmessage = async ev => {
       let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
       if (m.op === 0) {                                             // Hello
-        const d = { rpcVersion: 1, eventSubscriptions: 2047 };       // all non-high-volume events
+        const d = { rpcVersion: 1, eventSubscriptions: subs };       // all non-high-volume events, plus what subscribe() asked for
         if (m.d.authentication) {
           if (!s.password) { setState('error', 'OBS asks for a password'); wantOpen = false; return sock.close(); }
           d.authentication = await sha256b64((await sha256b64(s.password + m.d.authentication.salt)) + m.d.authentication.challenge);
@@ -66,10 +67,12 @@
       setTimeout(() => { if (pending.has(requestId)) { pending.delete(requestId); fail(new Error(requestType + ' timed out')); } }, 8000);
     });
   }
+  /* add high-volume events only while they are needed, e.g. subscribe(1 << 16) = InputVolumeMeters; subscribe(0) = back to normal */
+  function subscribe(extra) { subs = BASE | extra; if (ready) ws.send(JSON.stringify({ op: 3, d: { eventSubscriptions: subs } })); }
   function fire(type, data) { [...(handlers.get(type) || []), ...(handlers.get('*') || [])].forEach(fn => { try { fn(data, type); } catch (e) { console.error(e); } }); }
   function on(type, fn) { if (!handlers.has(type)) handlers.set(type, []); handlers.get(type).push(fn); return () => handlers.set(type, handlers.get(type).filter(f => f !== fn)); }
   function onStatus(fn) { statusFns.push(fn); fn(status()); }
 
-  window.BKOBS = { connect, disconnect, call, on, onStatus, settings, get ready() { return ready; }, status };
+  window.BKOBS = { connect, disconnect, call, on, subscribe, onStatus, settings, get ready() { return ready; }, status };
   if (settings().auto) setTimeout(() => connect(), 300);
 })();

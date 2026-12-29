@@ -12,6 +12,7 @@
 <script src="core/actions.js"></script>
 <script src="core/replay.js"></script>
 <script src="core/sfx.js"></script>
+<script src="core/moments.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -24,6 +25,9 @@
   .mini .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700 }
   .mini .t span { color: #9a9aa6; font-weight: 500 }
   .mini button { padding: 4px 9px }
+  .modes { display: flex; gap: 6px; margin-bottom: 6px } .modes:empty { display: none }
+  .modes button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; border-radius: 10px }
+  .modes button.on { animation: mdPulse 1.4s ease-in-out infinite alternate } @keyframes mdPulse { to { box-shadow: 0 0 0 3px rgba(198,255,61,.25) } }
   .tabs { display: flex; gap: 2px }
   .tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: #9a9aa6; padding: 7px 4px; font-size: 12px }
   .tabs button.on { color: #c6ff3d; border-bottom-color: #c6ff3d; background: none }
@@ -141,6 +145,7 @@
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
+  <div class="modes" id="modes"></div>
   <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="replay">🎬 Replay</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
@@ -220,7 +225,7 @@
       <div class="row" style="margin-bottom:6px"><button id="dAuto">Off</button><span class="note" style="margin:0">Fresh trending mix each time the Starting scene appears</span></div>
       <div class="chips" id="dPool"></div><div class="note">Tick the categories it may pick from (none ticked = all).</div></details>
   </div>
-  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop</p>
+  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop · G guitar mode</p>
 </div>
 
 <!-- ============ CHAT  (the chatting scene) ============ -->
@@ -628,7 +633,7 @@
     } else w.hidden = true;
   }
   /* ---------- instant replay + OBS link ---------- */
-  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)' };
+  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)' };
   BKReplay.init({ send, toast, notify: () => paintReplay() });
   BKActions.bridge();
   BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
@@ -666,13 +671,25 @@
     } catch (e) { m.textContent = e.message; }
   };
   function paintKeys() {
-    $('keyList').innerHTML = BKActions.list().filter(a => a.group === 'Replay').map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
+    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Modes'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
       <code>${a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
       + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
   }
   BKOBS.onStatus(s => { paintReplay(); const m = $('obsMsg'); if (s.ready) m.textContent = 'Linked. Click “Set up OBS scenes” once.'; else if (s.error) m.textContent = s.error; });
   if (!BKOBS.ready && !BKOBS.settings().auto) $('rpObs').open = true;
   paintKeys(); paintReplay(); setInterval(paintReplay, 15000);
+
+  /* ---------- modes: one press in, one press back (config.js → moments) ---------- */
+  function paintModes() {
+    const cur = (BKMoments.active() || {}).id;
+    $('modes').innerHTML = '';
+    Object.entries(BKMoments.defs).forEach(([id, d]) => {
+      const on = id === cur, b = btn(`${d.emoji || '★'} ${on ? 'Stop' : ''} ${d.label || id}`, () => BKActions.run('mode.' + id), on);
+      b.title = on ? 'Back to the scene you came from' : `Switch to ${d.label || id} in one click`; $('modes').appendChild(b);
+    });
+  }
+  BKMoments.init({ send: m => send(m), sendLevel: v => { try { bc && bc.postMessage({ type: 'level', v, _id: 'l' + Date.now() + Math.random() }); } catch (_) {} }, toast, notify: paintModes, musicOn: () => !!(M.st && M.st.playing) });
+  paintModes(); paintKeys();
 
   /* ---------- soundboard ---------- */
   const SKEYS = n => n <= 9 ? `Num ${n}` : 'Num 0 = Stop · slot 10: any';
@@ -757,6 +774,7 @@
     else if (/^[1-9]$/.test(k)) BKActions.run('sound.' + k, null, 'key');
     else if (k === '0') BKActions.run('sound.stop', null, 'key');
     else if (k === 'r') BKActions.run('replay.save', null, 'key');
+    else if (k === 'g') BKActions.run('mode.guitar', null, 'key');
     else if (k === 'p') BKActions.run('replay.play', null, 'key');
   });
 

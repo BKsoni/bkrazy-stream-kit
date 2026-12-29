@@ -279,3 +279,17 @@ html[data-orient="v"]:is([data-scene="starting"], [data-scene="brb"], [data-scen
 .bk-hud-toast.on { opacity: 1; transform: translate(-50%, 0) skewX(-10deg); }
 .bk-hud-toast i { font-style: normal; color: #ff3b3b; animation: bkPulse 1s infinite; }
 html[data-orient="h"] .bk-hud-toast { top: 150px; font-size: 24px; }
+
+/* ---------- mode switch cover (BK moments): five slanted slabs slam in, the words land in the band above the cam ---------- */
+.bk-cover { position: absolute; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.bk-cover i { position: absolute; top: -10%; bottom: -10%; width: 27%; background: linear-gradient(160deg, var(--bg-2), var(--bg-1)); border-left: 10px solid var(--accent);
+  transform: translateY(-125%) skewX(-10deg); transition: transform .38s cubic-bezier(.7,0,.2,1); }
+.bk-cover i:nth-child(1) { left: -6%; } .bk-cover i:nth-child(2) { left: 16%; transition-delay: .03s; } .bk-cover i:nth-child(3) { left: 38%; transition-delay: .06s; }
+.bk-cover i:nth-child(4) { left: 60%; transition-delay: .09s; } .bk-cover i:nth-child(5) { left: 82%; transition-delay: .12s; }
+.bk-cover i:nth-child(even) { transform: translateY(125%) skewX(-10deg); border-color: var(--accent-3); }
+.bk-cover.on i { transform: skewX(-10deg); }
+.bk-cover b { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font: 400 170px/1 var(--font-display); text-transform: uppercase; color: var(--ink);
+  text-shadow: 6px 6px 0 var(--accent), 0 0 60px color-mix(in srgb, var(--accent) 50%, transparent); opacity: 0; transform: skewX(-8deg) scale(1.5); transition: opacity .15s, transform .35s cubic-bezier(.3,1.6,.5,1); }
+.bk-cover.on b { opacity: 1; transform: skewX(-8deg) scale(1); transition-delay: .3s; }
+.bk-cover.now i, .bk-cover.now b { transition: none; }
+html[data-orient="h"] .bk-cover b { top: 24px; font-size: 160px; }

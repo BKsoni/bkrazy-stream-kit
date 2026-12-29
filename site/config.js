@@ -170,6 +170,31 @@ window.BK_CONFIG = {
 
   goal: { label: 'Subscriber goal', current: 740, target: 1000 },
   challenge: { title: "Chat's Challenge", text: 'Steal a rare car and modify it' },
+  /* ---------------- MODES (one press in, one press back) ----------------
+     A mode borrows one of your scenes and gives it another theme and text for a while. Each one gets a button at the top of
+     the control panel and an OBS hotkey. Press: OBS cuts to that scene, already re-themed. Press again: back to where you were.
+     Add one: copy the block, give it a new name, point `theme` at a folder in /themes.
+       scene    = which kit scene it uses (the OBS scene holding that browser source is found by itself)
+       obsScene = optional: the exact OBS scene name, if you want to force one
+       music    = 'pause' stops the background music while the mode is on and resumes it after
+       listen   = true: the scene reacts to your mic level (needs the OBS link) */
+  moments: {
+    guitar: {
+      label: 'Guitar mode', emoji: '🎸', scene: 'chatting', theme: 'guitar', music: 'pause', listen: true,
+      splash: 'Guitar Mode',                         // big words while it switches
+      camTag: 'LEAD GUITAR',
+      topicTag: 'NOW',
+      topic: 'Game paused. Guitar time!',
+      chatHint: 'Request a song',
+      prompts: [
+        'Gaana request karo chat me',
+        'Win ho ya loss, guitar toh bajega',
+        'Rate this riff 1 to 10',
+        'Guess the song, first one gets a shoutout',
+      ],
+    },
+  },
+
   /* Instant replay (control panel → Replay tab). OBS keeps the last few seconds in its Replay Buffer;
      set OBS → Settings → Output → Replay Buffer → Maximum Replay Time to at least `seconds`. */
   replay: {
