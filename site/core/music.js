@@ -43,7 +43,8 @@
       if (k < 1) requestAnimationFrame(step); else done && done();
     })(t0);
   }
-  const target = () => prefs.muted ? 0 : prefs.volume;
+  let mooded = false;                                       // a face-focus mood plays its own music: ours waits at 0
+  const target = () => mooded || prefs.muted ? 0 : prefs.volume;
 
   function makeOrder(startAt) {
     const n = P().tracks.length; order = [...Array(n).keys()];
@@ -200,5 +201,23 @@
     if (on === ducked) return; ducked = on;
     if (cur) ramp(cur, on ? target() * (BK.cfg.soundboardDuck == null ? 0.35 : BK.cfg.soundboardDuck) : target(), on ? 150 : 600);
   }
+  /* face-focus moods: a short loop over the (silent) playlist, gapless and fading in and out by itself. Loaded once, when face focus is first used */
+  const loops = new Map(); let actx = null, moodPlay = null;
+  const loop = src => { if (!loops.has(src)) loops.set(src, fetch(BK.ROOT + src).then(r => { if (!r.ok) throw new Error(src); return r.arrayBuffer(); }).then(b => actx.decodeAudioData(b)).catch(e => { loops.delete(src); throw e; })); return loops.get(src); };
+  async function mood(m) {
+    if (m.action === 'ready') { actx = actx || new AudioContext(); m.srcs.forEach(s => loop(s).catch(e => console.warn('[music] mood', e))); return; }
+    const old = moodPlay, me = moodPlay = m.action === 'play' && m.src ? {} : null;
+    if (old && old.gain) { const t = actx.currentTime; old.gain.gain.cancelScheduledValues(t); old.gain.gain.setTargetAtTime(0, t, .07); old.node.stop(t + .5); }
+    if (me) {
+      try {
+        actx = actx || new AudioContext(); actx.resume();
+        const buffer = await loop(m.src); if (moodPlay !== me) return;
+        me.node = new AudioBufferSourceNode(actx, { buffer, loop: true }); me.gain = new GainNode(actx, { gain: m.volume == null ? .6 : +m.volume });
+        me.node.connect(me.gain).connect(actx.destination); me.node.start();
+      } catch (e) { console.warn('[music] mood', e); if (moodPlay === me) moodPlay = null; }
+    }
+    if (mooded !== !!moodPlay) { mooded = !!moodPlay; if (cur) ramp(cur, target(), mooded ? 150 : 900); }
+  }
+  BK.on(m => { if (m.type === 'mood-music') mood(m); });
   window.BKMusic = { onMsg, snapshot, duck };
 })();
