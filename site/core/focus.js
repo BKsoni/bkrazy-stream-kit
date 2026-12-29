@@ -4,15 +4,17 @@
    just carry on) → backdrop (?scene=focus&layer=back, seen when the cam background is keyed out) → the cam → the HUD (?scene=focus).
    The first and last frame look exactly like the scene you were on, so the scene cut itself is invisible.
    press() / release() only say what you want; drive() gets there, so a very quick tap can never leave it stuck on.
-   Needs: BKOBS (with batch), BKActions, BKReplay, BKMoments. Key release comes from site/obs/bk-hold.lua. */
+   Moods: while you hold, wheel up = hype, wheel down = sad (config.focus.moods). A mood sends {type:'mood'} to the HUD and backdrop, its
+   music to the music engine, and switches on face tracking (core/face.js) so glasses and tears sit on your eyes. Letting go ends it all.
+   Needs: BKOBS (with batch), BKActions, BKReplay, BKMoments, BKFace. Wheel and key release comes from site/obs/bk-hold.lua. */
 (function () {
   const SCENE = 'BK Face Focus', HUD = 'BK Face Focus HUD', BACKDROP = 'BK Face Focus Backdrop', KEY = 'bk-focus', BACK = 'bk-focus-back';
-  const cfg = Object.assign({ label: 'Face focus', emoji: '🎯', zoom: 1.7, zoomVertical: 1.15, faceX: .5, faceY: .42, flyMs: 260, camera: null, lines: [] }, (window.BK_CONFIG || {}).focus);
+  const cfg = Object.assign({ label: 'Face focus', emoji: '🎯', zoom: 1.7, zoomVertical: 1.15, faceX: .5, faceY: .42, flyMs: 260, camera: null, lines: [], moods: {} }, (window.BK_CONFIG || {}).focus);
   const CAMS = /^(dshow_input|av_capture_input|macos-avcapture|v4l2_input)/;
   const O = () => window.BKOBS, sleep = ms => new Promise(r => setTimeout(r, ms));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let send = () => {}, toast = () => {}, notify = () => {}, baseUrl = '';
-  let want = false, on = false, running = null, back = null, video = null, items = null, lastLine = -1;
+  let sendFast = () => {}, mood = null, send = () => {}, toast = () => {}, notify = () => {}, baseUrl = '';
+  let want = false, on = false, running = null, back = null, video = null, items = null, lastLine = '';
 
   /* ---- what you chose in the panel (kept in this browser): camera, mirror, and the framing per canvas shape ---- */
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
@@ -127,6 +129,41 @@
   const easeOut = t => 1 - Math.pow(1 - t, 3), easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   let start = null;                                               // where the cam sat before
 
+  /* ---- moods ---- */
+  const moodFor = dir => Object.keys(cfg.moods).find(k => cfg.moods[k].wheel === dir);
+  const pickLine = list => { let i = Math.floor(Math.random() * list.length); if (list[i] === lastLine) i = (i + 1) % list.length; return lastLine = list[i] || ''; };
+  function setMood(id) {
+    const m = cfg.moods[id];
+    if (!m) return;
+    if (!want) return toast(`Hold ${cfg.label} first, then scroll`);
+    if (mood === id) return send({ type: 'mood', id, again: true });          // another notch: another burst
+    mood = id;
+    send({ type: 'mood', id, line: pickLine(m.lines || []) });
+    send({ type: 'mood-music', action: 'play', src: m.music, volume: cfg.moodVolume });
+    if (items && window.BKFace) BKFace.start(items.camName, look, eyes).catch(e => console.warn('[face]', e));
+    notify();
+  }
+  function endMood() { if (!mood) return; mood = null; window.BKFace && BKFace.stop(); send({ type: 'mood-music', action: 'stop' }); }
+  /* where to look: a square around the close-up, in camera pixels ÷ camera width */
+  function look() {
+    if (!src || !video) return { x: 0, y: 0, s: 1 };
+    const c = closeUp(), s = Math.min(src.h, Math.max(c.cw, c.cw * c.h / c.w));
+    return { x: clamp(c.cx - s / 2, 0, src.w - s) / src.w, y: clamp(c.cy - s / 2, 0, src.h - s) / src.w, s: s / src.w };
+  }
+  /* eyes in the camera picture → where they are on the canvas right now */
+  let seen = null;
+  function eyes(p) {
+    if (!mood) return;
+    if (!p) { seen = null; return sendFast({ type: 'face', lost: true }); }
+    const c = closeUp(), k = c.w / c.cw, l = c.cx - c.cw / 2, t = c.cy - c.cw * c.h / c.w / 2;
+    const q = p.map(e => { const x = (e.x * src.w - l) * k; return { x: src.mirror ? c.w - x : x, y: (e.y * src.w - t) * k }; }).sort((a, b) => a.x - b.x);
+    const dx = q[1].x - q[0].x, dy = q[1].y - q[0].y, now = { x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[1].y) / 2, d: Math.hypot(dx, dy), a: Math.atan2(dy, dx) * 180 / Math.PI };
+    // sit still when you do, follow at once when you move
+    const move = seen ? Math.hypot(now.x - seen.x, now.y - seen.y) / now.d : 1, f = clamp(move * 5, .25, 1);
+    seen = seen ? { x: seen.x + (now.x - seen.x) * f, y: seen.y + (now.y - seen.y) * f, d: seen.d + (now.d - seen.d) * .35, a: seen.a + (now.a - seen.a) * .5 } : now;
+    sendFast({ type: 'face', x: Math.round(seen.x), y: Math.round(seen.y), d: Math.round(seen.d), a: Math.round(seen.a * 10) / 10 });
+  }
+
   async function enter() {
     const o = O();
     if (!o.ready) throw new Error('Connect the OBS link first (Replay tab)');
@@ -147,13 +184,16 @@
     try { localStorage.setItem(BACK, back); } catch (_) {}
     await cut(SCENE);
     on = true; notify();
-    let i = Math.floor(Math.random() * cfg.lines.length); if (i === lastLine) i = (i + 1) % cfg.lines.length; lastLine = i;
-    send({ type: 'focus', on: true, line: cfg.lines[i] || '' });
+    seen = null;
+    send({ type: 'focus', on: true, line: pickLine(cfg.lines) });
+    send({ type: 'mood-music', action: 'ready', srcs: Object.values(cfg.moods).map(m => m.music).filter(Boolean) });
+    if (window.BKFace && Object.keys(cfg.moods).length) BKFace.load().catch(e => console.warn('[face]', e));      // only the first time does any work
     if (cfg.listen !== false && window.BKMoments) BKMoments.listen(true).catch(() => {});
     await fly(start, closeUp(), cfg.flyMs, easeOut);
   }
   async function leave() {
     try {
+      endMood();
       send({ type: 'focus', on: false });
       if (O().ready && await program() === SCENE) {
         await fly(closeUp(), start || closeUp(1), cfg.flyMs * .7, easeInOut).catch(() => {});
@@ -174,9 +214,11 @@
   const release = () => { want = false; return drive(); };
 
   function init(o) {
-    ({ send = send, toast = toast, notify = notify, baseUrl = baseUrl } = o);
+    ({ send = send, sendFast = sendFast, toast = toast, notify = notify, baseUrl = baseUrl } = o);
     window.BKActions.define('hold.focus', { label: cfg.label, group: 'Hold', hold: true, down: press, up: release, run: () => want ? release() : press() });
-    O().on('CurrentProgramSceneChanged', d => { if (on && !running && d.sceneName !== SCENE) { want = on = false; send({ type: 'focus', on: false }); notify(); } });   // you switched by hand
+    // the wheel (through bk-hold.lua) or any key you bind; they only do something while you hold
+    ['up', 'down'].forEach(dir => { const id = moodFor(dir); if (id) window.BKActions.define('focus.' + dir, { label: cfg.label + ': ' + (cfg.moods[id].label || id), group: 'Hold', wheel: dir, run: () => setMood(id) }); });
+    O().on('CurrentProgramSceneChanged', d => { if (on && !running && d.sceneName !== SCENE) { want = on = false; endMood(); send({ type: 'focus', on: false }); notify(); } });   // you switched by hand
     O().on('CurrentSceneCollectionChanged', () => { items = null; });
     O().onStatus(async s => {
       if (!s.ready) { items = null; return; }
@@ -196,6 +238,6 @@
     setMirror(v) { const s = read(); s.mirror = v; write(s); if (src) src.mirror = v; setFraming({}); },
     get mirror() { const s = read(); return s.mirror != null ? s.mirror : !!s.seenMirror; },
     async snapshot() { const n = await camera(); if (!video) await getVideo(); return n && (await O().call('GetSourceScreenshot', { sourceName: n, imageFormat: 'jpg', imageWidth: 480, imageCompressionQuality: 70 })).imageData; },
-    get on() { return on; }, get held() { return want; }, get ready() { return !!items; }, get video() { return video; },
+    wheel: dir => setMood(moodFor(dir)), get mood() { return mood; }, get on() { return on; }, get held() { return want; }, get ready() { return !!items; }, get video() { return video; },
   };
 })();

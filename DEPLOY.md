@@ -67,6 +67,11 @@ Hold the key and your cam flies out of its corner into a full-screen close-up; l
 - **Try it:** hold 🎯 *Hold: Face focus* at the top of the control dock (or `F` while the dock has focus). The OBS scene `BK Face Focus` is created by itself once the OBS link is on; don't delete it.
 - **Frame your face:** dock → Live → Face focus. Drag the picture so the green box sits on your face, and set the zoom.
 - **Key while in-game (once per scene collection):** download `site/obs/bk-hold.lua` (link in the same place), add it in OBS → Tools → Scripts → ＋, then OBS → Settings → Hotkeys → search *BK Hold* → set *BK Hold: Face focus*. OBS does not report a key being let go, the script does. Don't bind *Show "⚡ Face focus"* for this.
+- **Moods:** keep holding and scroll. Up = hype (aura glasses, confetti, hype track), down = sad (cartoon tears, rain, violin). Another notch up = another confetti burst. Let go and everything stops; your playlist comes back.
+  The wheel needs the Windows version of OBS and the current `bk-hold.lua`. If you added an older copy, replace the file and press ⟳ in the Scripts window; your key stays. The game also gets the scroll.
+  No wheel? Bind *BK Hotkeys → Show "⚡ Face focus: Hype"* and *"… Sad"* to keys.
+- **Mood music** is `site/assets/music/mood-*.mp3`, written by `scripts/make_mood_music.py`, so nobody can claim it. To use another track you have rights to, add the file and point `focus.moods.*.music` at it. It plays through the BK Music source.
+- **Load:** the glasses and tears follow your eyes with a small model that runs on your PC only while a mood is on, about 10 small looks a second.
 - Text, zoom and the meter live in `site/config.js` → `focus`. It works on OBS's main canvas, not on the separate Aitum Vertical canvas.
 
 ## Daily use

@@ -208,6 +208,17 @@ window.BK_CONFIG = {
     meter: 'Tilt meter',    // fills while you hold, faster when you are loud
     levels: ['CALM', 'SALTY', 'TILTED', 'FULL TILT'],
     lines: ['WHIFFED!', 'BRO, WHAT?', 'AIM KAHAN HAI?', 'THAT WAS LAG', 'DON’T CLIP THAT', 'EK AUR CHANCE'],   // one at random, '' = none
+    /* Moods: keep holding and scroll. Up = hype, down = sad, another notch = another burst. Let go and it all stops.
+       music = a loop that starts at once, your playlist waits meanwhile (made for this kit, no copyright claims) */
+    moodVolume: .6,
+    moods: {
+      hype: { wheel: 'up', label: 'Hype', music: 'assets/music/mood-hype.mp3', word: 'HYPE!',
+              meter: 'Hype meter', levels: ['NICE', 'HYPED', 'ON FIRE', 'GOD MODE'],
+              lines: ['CLUTCH!', 'CHICKEN DINNER!', 'EZ CLAP', 'KYA MAARA!', 'TOO GOOD!', 'AURA +1000'] },
+      sad:  { wheel: 'down', label: 'Sad', music: 'assets/music/mood-sad.mp3', word: 'PAIN',
+              meter: 'Pain meter', levels: ['OUCH', 'SAD', 'CRYING', 'EMOTIONAL DAMAGE'],
+              lines: ['WHY ME?', 'SED LIFE', 'KYUN, BHAI?', 'SO CLOSE...', 'AURA -1000', 'GO NEXT...'] },
+    },
   },
 
   /* Instant replay (control panel → Replay tab). OBS keeps the last few seconds in its Replay Buffer;

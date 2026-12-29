@@ -22,6 +22,8 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 
 - **Face focus** (`config.js` → `focus`): held key = cam flies to a full-screen close-up. `core/focus.js` (dock) builds the OBS scene "BK Face Focus" (the previous scene nested
   at the bottom so all audio carries on, backdrop, cam, HUD) and animates the cam with `BKOBS.batch(…, { perFrame: true })`; `scenes/focus.html` is the HUD and, with `&layer=back`, the backdrop.
+  Moods (`focus.moods`, wheel while holding): `core/focus.js` sends `mood` / `face` / `mood-music` messages, `core/face.js` finds the eyes (vendored MediaPipe 0.10.21; do not update to 1.x, it sends
+  usage metrics to Google) from tiny OBS screenshots, only while a mood is on. In `scenes/focus.html` animate only transform and opacity, and keep `#face` art in units of 100 = eye distance.
   Another hold feature = `BKActions.define('hold.<name>', { hold: true, down, up, run })`; the OBS script picks it up by itself.
 
 - **Modes** (`config.js` → `moments`, e.g. guitar): one press borrows a kit scene, gives it another theme and text, and cuts OBS there; the next press goes back.

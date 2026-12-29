@@ -13,6 +13,7 @@
 <script src="core/replay.js"></script>
 <script src="core/sfx.js"></script>
 <script src="core/moments.js"></script>
+<script src="core/face.js"></script>
 <script src="core/focus.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
@@ -255,7 +256,7 @@
 <!-- ============ LIVE ============ -->
 <div class="pane" data-pane="live">
   <details id="fcBox"><summary>🎯 Face focus <span id="fcSum" class="off"></span></summary>
-    <p class="note" style="margin:0 0 6px">Hold the key: your cam fills the screen, zoomed in on your face. Let go: back to the game. Drag the picture to put the green box around your face.</p>
+    <p class="note" style="margin:0 0 6px">Hold the key: your cam fills the screen, zoomed in on your face. Let go: back to the game. <b>While holding, scroll up for hype and down for sad.</b> Drag the picture to put the green box around your face.</p>
     <div class="fcam" id="fcCam"><img id="fcImg" alt=""><i id="fcFrame" hidden></i></div>
     <div class="volrow" style="margin:8px 0"><span>Zoom</span><input id="fcZoom" type="range" min="100" max="350"><span id="fcZoomN" style="width:34px"></span></div>
     <div class="row" style="margin-bottom:6px"><select id="fcPick" style="flex:1;width:auto"></select><button id="fcMir">Mirror</button><button id="fcShot">New picture</button></div>
@@ -264,7 +265,8 @@
       1. <a href="obs/bk-hold.lua" download style="color:#c6ff3d">Download bk-hold.lua</a> and keep it somewhere it can stay, like Documents.<br>
       2. OBS → <b>Tools → Scripts → ＋</b> and choose that file.<br>
       3. OBS → <b>Settings → Hotkeys</b>, search <b>BK Hold</b>, and set <b>BK Hold: Face focus</b> to a key your game doesn't use.<br>
-      OBS keeps scripts per scene collection, so do it in each collection you stream with. This panel has to be open and linked.</p></details>
+      Your game also gets the key and the scroll, so pick a key it ignores; scrolling can still switch your weapon.<br>
+      OBS keeps scripts per scene collection, so do it in each collection you stream with. Got the script before the moods existed? Replace the file with this one and press ⟳ in the Scripts window. This panel has to be open and linked.</p></details>
   </details>
   <h2>Widgets</h2><div class="row" id="widgets"></div>
   <details open><summary>Test alert</summary>
@@ -654,7 +656,7 @@
     } else w.hidden = true;
   }
   /* ---------- instant replay + OBS link ---------- */
-  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)', 'hold.focus': 'hold any free key' };
+  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)', 'hold.focus': 'hold any free key', 'focus.up': 'scroll up', 'focus.down': 'scroll down' };
   BKReplay.init({ send, toast, notify: () => paintReplay() });
   BKActions.bridge();
   BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
@@ -693,7 +695,7 @@
   };
   function paintKeys() {
     $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Modes', 'Hold'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
-      <code>${a.hold ? 'BK Hold: ' + esc(a.label) + ' (needs the script: Live tab → Face focus)' : a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
+      <code>${a.wheel ? 'Scroll ' + a.wheel + ' while holding Face focus (needs the script), or bind BK Hotkeys → Show “' + esc(a.obsName) + '”' : a.hold ? 'BK Hold: ' + esc(a.label) + ' (needs the script: Live tab → Face focus)' : a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
       + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
   }
   BKOBS.onStatus(s => { paintReplay(); const m = $('obsMsg'); if (s.ready) m.textContent = 'Linked. Click “Set up OBS scenes” once.'; else if (s.error) m.textContent = s.error; });
@@ -715,7 +717,7 @@
   /* ---------- face focus: on while you hold (core/focus.js) ---------- */
   function paintFocus() {
     const b = $('focusBtn'), f = BKFocus.framing(), v = BKFocus.video, im = $('fcImg');
-    b.textContent = `${BKFocus.cfg.emoji} ${BKFocus.on ? 'Let go to leave' : 'Hold: ' + BKFocus.cfg.label}`; b.classList.toggle('on', BKFocus.on);
+    b.textContent = `${BKFocus.cfg.emoji} ${BKFocus.mood ? BKFocus.cfg.moods[BKFocus.mood].label + '!' : BKFocus.on ? 'Scroll: hype / sad' : 'Hold: ' + BKFocus.cfg.label}`; b.classList.toggle('on', BKFocus.on);
     $('fcSum').textContent = !BKOBS.ready ? '· OBS not linked' : BKFocus.ready ? '' : '· no camera set up yet';
     $('fcZoom').value = Math.round(f.zoom * 100); $('fcZoomN').textContent = f.zoom.toFixed(1) + '×';
     $('fcMir').classList.toggle('on', BKFocus.mirror); im.classList.toggle('mir', BKFocus.mirror);
@@ -732,10 +734,11 @@
       if (img) { $('fcImg').onload = () => { $('fcCam').style.aspectRatio = $('fcImg').naturalWidth + '/' + $('fcImg').naturalHeight; paintFocus(); }; $('fcImg').src = img; }
     } catch (e) { toast(e.message); }
   }
-  BKFocus.init({ send: m => send(m), toast, notify: paintFocus, baseUrl: location.href.split(/[?#]/)[0].replace(/control\.html$/, '') });
+  BKFocus.init({ send: m => send(m), sendFast: m => { try { bc && bc.postMessage(Object.assign(m, { _id: 'f' + Date.now() + Math.random() })); } catch (_) {} }, toast, notify: paintFocus, baseUrl: location.href.split(/[?#]/)[0].replace(/control\.html$/, '') });
   { const b = $('focusBtn'), up = () => { if (BKFocus.held) BKFocus.release(); };
     b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} BKFocus.press(); };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = up;
+    addEventListener('wheel', e => { if (BKFocus.held && e.deltaY) { e.preventDefault(); BKFocus.wheel(e.deltaY < 0 ? 'up' : 'down'); } }, { passive: false });
     let fKey = false;                                                 // F works like the button while the dock has focus
     addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName)) { fKey = true; BKFocus.press(); } });
     addEventListener('keyup', e => { if (fKey && e.key.toLowerCase() === 'f') { fKey = false; up(); } });
