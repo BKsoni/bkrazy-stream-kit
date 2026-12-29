@@ -177,10 +177,12 @@ window.BK_CONFIG = {
        scene    = which kit scene it uses (the OBS scene holding that browser source is found by itself)
        obsScene = optional: the exact OBS scene name, if you want to force one
        music    = 'pause' stops the background music while the mode is on and resumes it after
+       sound    = optional: a short sound that plays with its title (volume: control panel → Sound → Board)
        listen   = true: the scene reacts to your mic level (needs the OBS link) */
   moments: {
     guitar: {
       label: 'Guitar mode', emoji: '🎸', scene: 'chatting', theme: 'guitar', music: 'pause', listen: true,
+      sound: 'assets/sfx/guitar-hit.mp3',           // plays with the splash title
       splash: 'Guitar Mode',                         // big words while it switches
       camTag: 'LEAD GUITAR',
       topicTag: 'NOW',
@@ -201,9 +203,13 @@ window.BK_CONFIG = {
     seconds: 30,            // 15 or 30: how much of the clip to show
     speed: 100,             // 100 = normal, 75, or 50 = slow-mo
     sound: true,            // play the clip's own audio
+    titleSound: 'assets/sfx/replay-hit.mp3',   // plays when the INSTANT REPLAY title lands
     captions: ['WHAT A SHOT!', 'NO WAY!', 'CLUTCH!', 'INSANE!', 'BKRAZY MOMENT', 'RUN IT BACK!'],
   },
   /* Soundboard (control panel → Sound → Board). Add, rename and remove sounds there; they are stored inside OBS.
      The music dips to this share of its volume while a sound plays (1 = no dip). */
   soundboardDuck: 0.35,
+
+  /* Title sounds (guitar mode, replay): starting volume 0 to 1. The slider in the control panel → Sound → Board overrides it. */
+  titleSoundVolume: 0.7,
 };

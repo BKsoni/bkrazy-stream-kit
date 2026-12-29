@@ -418,9 +418,28 @@
     return d && d.scene === scene ? Object.assign({ id }, d) : null;
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- title sounds: a short hit when a title lands (modes, replay) ----------
+     Played by the scene itself, so it is heard in any OBS scene, with or without BK Music in it.
+     Volume: the slider in the panel ('bk-title-vol') > config.titleSoundVolume. If a vertical and a horizontal copy
+     of a scene both run, only the first one plays. */
+  const hits = {};
+  function hitAudio(src) { if (!hits[src]) { hits[src] = new Audio(ROOT + src + VQ); hits[src].preload = 'auto'; } return hits[src]; }
+  function titleVolume() {
+    let v = NaN; try { v = parseFloat(localStorage.getItem('bk-title-vol')); } catch (_) {}
+    if (isNaN(v)) v = cfg.titleSoundVolume == null ? 0.7 : +cfg.titleSoundVolume;
+    return Math.max(0, Math.min(1, v));
+  }
+  function titleSound(src) {
+    const vol = titleVolume(); if (!src || !vol) return;
+    const go = () => { const a = hitAudio(src); a.volume = vol; a.currentTime = 0; return a.play().catch(e => console.info('[BK] title sound', e.message)); };
+    if (!navigator.locks) return void go();
+    navigator.locks.request('bk-title-sound', { ifAvailable: true }, lock => lock && (go(), wait(700)));
+  }
   async function setMoment(next, instant) {
     if ((next && next.id) === (moment && moment.id)) return;
     const run = ++momentRun, from = moment; moment = next;
+    if (next) titleSound(next.sound);
     let cover = $('.bk-cover');
     if (!cover) { cover = h('div', { class: 'bk-cover' }, '<i></i><i></i><i></i><i></i><i></i><b></b>'); $('#stage').appendChild(cover); }
     cover.lastChild.textContent = next ? next.splash || next.label || '' : (from && from.outro) || 'GG';
@@ -512,6 +531,7 @@
     if (!params.get('moment')) on(msg => { if (msg.type === 'moment') { const d = msg.on && (cfg.moments || {})[msg.id]; setMoment(d && d.scene === ctx.scene ? Object.assign({ id: msg.id }, d) : null, msg.instant); } });
     on(msg => { if (msg.type === 'orientation') location.reload(); });   // control panel switched vertical <-> horizontal
     moment = momentFor(ctx.scene);
+    Object.values(cfg.moments || {}).forEach(m => { if (m.scene === ctx.scene && m.sound) hitAudio(m.sound); });   // loaded ahead, so it is on time
     await setTheme(moment ? moment.theme : cfg.theme);
     ctx.ready && ctx.ready();
     if (moment && ctx.onMoment) ctx.onMoment(moment);
@@ -526,7 +546,7 @@
     get W() { return W; }, get H() { return H; }, orient: ORIENT, setOrientation,
     get camSide() { return CAM; }, setCamSide,
     ROOT, VQ, cfg, flags, $, h, esc, pad,
-    boot, on, send, registerTheme, setTheme, copy,
+    boot, on, send, titleSound, hitAudio, registerTheme, setTheme, copy,
     logoMark, wordmark, icon, socialChip, mountAvatar, avatarPlaceholder, countdown,
     get theme() { return current; }, get moment() { return moment; },
   };

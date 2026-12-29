@@ -185,7 +185,11 @@
     <div class="sb-grid" id="sbGrid"></div>
     <div class="sb-ctl"><button id="sbStop">■ Stop</button><span>🔈</span><input id="sbMaster" type="range" min="0" max="100"><span id="sbMasterN"></span></div>
     <input type="file" id="sbFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
-    <details id="sbKeys"><summary>Hotkeys (work while you are in-game)</summary>
+    <h2 style="margin-top:14px">Title sounds</h2>
+    <div class="sb-ctl"><span>🔈</span><input id="thVol" type="range" min="0" max="100" aria-label="Title sound volume"><span id="thVolN"></span></div>
+    <div class="row" id="thTest"></div>
+    <p class="note" style="margin:4px 0 8px">Plays when a title lands, like Guitar mode or Instant Replay. 0 = off. Test buttons can be heard on stream.</p>
+  <details id="sbKeys"><summary>Hotkeys (work while you are in-game)</summary>
       <p class="note" style="margin-top:0">Needs the <b>OBS link</b> (Replay tab). Click once, then bind each slot in <b>OBS → Settings → Hotkeys → BK Hotkeys</b>. Hotkeys follow the slot number, so swapping a sound never needs rebinding.</p>
       <div class="row"><button id="sbSetup">Add sound hotkeys to OBS</button></div><p class="note" id="sbMsg"></p>
       <div id="sbKeyList"></div>
@@ -697,6 +701,11 @@
   const sbMaster = () => { const v = parseFloat(ls.get('bk-sfx-master')); return isNaN(v) ? 0.9 : v; };
   async function sbLoad() { sbRecs = {}; (await BKSfx.store.list()).forEach(r => sbRecs[r.slot] = r); paintBoard(); }
   const pending = new Map();
+  /* title sounds: the scenes read the same stored volume each time one plays */
+  { const v = parseFloat(ls.get('bk-title-vol')); $('thVol').value = Math.round((isNaN(v) ? cfg.titleSoundVolume : v) * 100); $('thVolN').textContent = $('thVol').value;
+    $('thVol').oninput = e => { ls.set('bk-title-vol', e.target.value / 100); $('thVolN').textContent = e.target.value; };
+    let a; const test = src => { if (a) a.pause(); a = new Audio(src); a.volume = $('thVol').value / 100; a.play().catch(e => toast(e.message)); };
+    [...Object.values(cfg.moments || {}).filter(m => m.sound).map(m => [(m.emoji || '') + ' ' + m.label, m.sound]), ['🎬 Replay', cfg.replay.titleSound]].forEach(([l, s]) => s && $('thTest').appendChild(btn('▶ ' + l, () => test(s)))); }
   function sbPlay(slot) {
     if (!sbRecs[slot]) return sbAdd(slot);
     send({ type: 'sfx', action: 'toggle', slot, master: sbMaster() }, true);   // playing → stops it, otherwise starts it
