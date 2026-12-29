@@ -36,10 +36,12 @@
     } catch (_) { /* scene not created yet */ }
     return items;
   }
-  /* creates the "BK Hotkeys" scene and one trigger source per action; safe to run again */
-  async function setupObs() {
+  /* creates the "BK Hotkeys" scene and one trigger source per action; safe to run again.
+     topUp = only add triggers for actions that are new in the kit; removes nothing (runs by itself when OBS links) */
+  async function setupObs({ topUp = false } = {}) {
     const OBS = window.BKOBS;
     const scenes = (await OBS.call('GetSceneList')).scenes.map(s => s.sceneName);
+    if (topUp && !scenes.includes(SCENE)) return 0;                // never set up before: wait for the button
     if (!scenes.includes(SCENE)) await OBS.call('CreateScene', { sceneName: SCENE });
     const inputs = new Set((await OBS.call('GetInputList')).inputs.map(i => i.inputName));
     const have = new Set((await OBS.call('GetSceneItemList', { sceneName: SCENE })).sceneItems.map(i => i.sourceName));
@@ -51,7 +53,7 @@
       added++;
     }
     // tidy up: triggers for actions that were removed from the kit go away, along with their OBS hotkeys
-    for (const it of (await OBS.call('GetSceneItemList', { sceneName: SCENE })).sceneItems) {
+    if (!topUp) for (const it of (await OBS.call('GetSceneItemList', { sceneName: SCENE })).sceneItems) {
       const id = idFrom(it.sourceName);
       if (id && !defs.has(id)) await OBS.call('RemoveInput', { inputName: it.sourceName }).catch(() => {});
     }
@@ -60,7 +62,7 @@
   }
   function bridge() {
     const OBS = window.BKOBS; if (!OBS) return;
-    OBS.onStatus(s => { if (s.ready) refreshItems(); });
+    OBS.onStatus(s => { if (s.ready) setupObs({ topUp: true }).catch(() => {}).then(refreshItems); });
     OBS.on('SceneItemCreated', d => { if (d.sceneName === SCENE) refreshItems(); });
     OBS.on('SceneItemEnableStateChanged', async d => {
       if (d.sceneName !== SCENE || !d.sceneItemEnabled) return;

@@ -137,9 +137,12 @@
     return new Promise((resolve) => {
       document.querySelectorAll('[data-bk-theme-asset]').forEach(n => n.remove());
       const css = h('link', { rel: 'stylesheet', href: `${ROOT}themes/${name}/theme.css${VQ}`, 'data-bk-theme-asset': '' });
+      // ready = script registered AND stylesheet in place (never longer than 1.5 s), so a mid-stream switch never shows an unstyled frame
+      const styled = new Promise(r => { css.onload = css.onerror = r; setTimeout(r, 1500); });
+      const done = t => styled.then(() => resolve(t));
       document.head.appendChild(css);
-      if (themes[name]) return resolve(themes[name]);
-      pending[name] = () => resolve(themes[name]);
+      if (themes[name]) return done(themes[name]);
+      pending[name] = () => done(themes[name]);
       const js = h('script', { src: `${ROOT}themes/${name}/theme.js${VQ}`, 'data-bk-theme-asset': '' });
       js.onerror = () => { console.warn('[BK] theme not found:', name, '→ falling back to core'); delete pending[name]; if (name !== 'core') loadTheme('core').then(resolve); };
       document.head.appendChild(js);
@@ -401,7 +404,36 @@
     return { stop: () => clearInterval(id), reset };
   }
 
-  function on(fn) { listeners.push(fn); }
+  function on(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }
+
+  /* ---------- modes ("moments" in config.js): a scene borrows another theme + text for a while ----------
+     The control panel (core/moments.js) decides when; it stores the active one in 'bk-moment' and sends
+     {type:'moment', id, on, instant}. The scene covers itself, swaps theme and text, and opens again.
+     Stored, so a source that reloads mid-mode comes back in it. ?moment=guitar pins one to a URL. */
+  let moment = null, momentRun = 0;
+  function momentFor(scene) {
+    let id = params.get('moment');
+    if (!id) { try { const s = JSON.parse(localStorage.getItem('bk-moment')); if (s && Date.now() - s.t < 6 * 3600e3) id = s.id; } catch (_) {} }
+    const d = id && (cfg.moments || {})[id];
+    return d && d.scene === scene ? Object.assign({ id }, d) : null;
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function setMoment(next, instant) {
+    if ((next && next.id) === (moment && moment.id)) return;
+    const run = ++momentRun, from = moment; moment = next;
+    let cover = $('.bk-cover');
+    if (!cover) { cover = h('div', { class: 'bk-cover' }, '<i></i><i></i><i></i><i></i><i></i><b></b>'); $('#stage').appendChild(cover); }
+    cover.lastChild.textContent = next ? next.splash || next.label || '' : (from && from.outro) || 'GG';
+    cover.classList.toggle('now', !!instant); void cover.offsetWidth; cover.classList.add('on');
+    if (!instant) await wait(460);
+    if (run !== momentRun) return;
+    await setTheme(next ? next.theme : cfg.theme);
+    if (run !== momentRun) return;
+    if (sceneCtx.onMoment) sceneCtx.onMoment(next);
+    cover.classList.remove('now');
+    await wait(next ? 1000 : 450);
+    if (run === momentRun) cover.classList.remove('on');
+  }
 
 
   /* ---------- auto-update: reload when a new deploy lands ----------
@@ -476,10 +508,13 @@
     if (innerWidth !== W || innerHeight !== H) root.classList.add('bk-windowed');
     fitStage();
     if (!$('link[rel~="icon"]')) document.head.appendChild(h('link', { rel: 'icon', href: ROOT + 'assets/brand/logo-192.png' + VQ }));
-    on(msg => { if (msg.type === 'theme' && msg.name && (!msg.orient || msg.orient === ORIENT)) setTheme(msg.name); });
+    on(msg => { if (msg.type === 'theme' && msg.name && (!msg.orient || msg.orient === ORIENT)) { cfg.theme = msg.name; if (!moment) setTheme(msg.name); } });
+    if (!params.get('moment')) on(msg => { if (msg.type === 'moment') { const d = msg.on && (cfg.moments || {})[msg.id]; setMoment(d && d.scene === ctx.scene ? Object.assign({ id: msg.id }, d) : null, msg.instant); } });
     on(msg => { if (msg.type === 'orientation') location.reload(); });   // control panel switched vertical <-> horizontal
-    await setTheme(cfg.theme);
+    moment = momentFor(ctx.scene);
+    await setTheme(moment ? moment.theme : cfg.theme);
     ctx.ready && ctx.ready();
+    if (moment && ctx.onMoment) ctx.onMoment(moment);
     nowPlaying(); hudToast(ctx.scene); musicHint(ctx.scene); send({ type: 'music', action: 'hello' });
     // heartbeat: lets the control panel show which OBS sources it can actually reach
     const hb = () => send({ type: 'hb', scene: ctx.scene, orient: ORIENT, vw: innerWidth, vh: innerHeight, want: W + 'x' + H }, true); hb(); setInterval(hb, 4000);
@@ -493,6 +528,6 @@
     ROOT, VQ, cfg, flags, $, h, esc, pad,
     boot, on, send, registerTheme, setTheme, copy,
     logoMark, wordmark, icon, socialChip, mountAvatar, avatarPlaceholder, countdown,
-    get theme() { return current; },
+    get theme() { return current; }, get moment() { return moment; },
   };
 })();

@@ -20,6 +20,12 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
   `core/sfx.js` (soundboard: sounds in IndexedDB, played by the music source; slot actions `sound.1`…`sound.10`, `sound.stop`).
   The WebSocket password lives only in the dock's localStorage; never write it to a file.
 
+- **Modes** (`config.js` → `moments`, e.g. guitar): one press borrows a kit scene, gives it another theme and text, and cuts OBS there; the next press goes back.
+  To add one: a config block plus a theme folder. The header button, the `mode.<id>` action and its OBS hotkey trigger appear by themselves. `core/moments.js` (dock)
+  runs it (`start` / `stop` / `toggle`); `setMoment` in `core/kit.js` does the swap inside the scene; a scene reads `BK.moment` and gets `onMoment`.
+  A theme places art around the chatting boxes with `--cam-x/y/w/h`, `--chat-x/y/w/h`, `--gap-x` (set on `#stage`) and can draw a HUD in `#momentHud`.
+  `listen: true` sends the mic level as `{type:'level', v}`. OBS cannot tell pages when a hotkey is released, so a hold-to-show mode needs a small OBS script to call start/stop.
+
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
 2. Keep both canvases exact: 1080x1920 (vertical, the default) and 1920x1080 (horizontal, `config.orientation` or the control panel switch). The live scene must stay transparent in both (it sits over the game and face cam): never give `body`, `html` or `#stage` an opaque background for it — inside OBS (`html.bk-obs`, set when `window.obsstudio` exists) the kit forces them transparent, including when the source size does not match the canvas (`bk-windowed`). Horizontal-only CSS lives in `site/core/kit-h.css` under `html[data-orient="h"]`; horizontal themes (`arcade`, `vice`, `studio`) set `horizontal: true` and are skipped in vertical. `[data-camside="left"]` mirrors the live HUD: the rects are flipped in `scenes/live.html`, so new HUD pieces need a width in `layoutsHorizontal.<name>.hud` to mirror correctly.

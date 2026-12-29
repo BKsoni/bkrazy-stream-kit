@@ -54,6 +54,12 @@ Because they all share one origin, the control dock can drive every scene live.
 
 **Licensing:** only play music you have rights to. YouTube scans live streams for third-party music and can mute or interrupt a stream, and a stream removed for copyright gives a strike. NCS tracks are fine on YouTube and Twitch if you credit them: the control panel's **Copy credits** button builds the description text for you.
 
+## Guitar mode (one press in, one press back)
+
+- **Button:** 🎸 Guitar mode at the top of the control dock, on every tab. Key `G` works while the dock has focus.
+- **Hotkey while in-game:** OBS → Settings → Hotkeys → *BK Hotkeys* → Show "⚡ Guitar mode [mode.guitar]". Pick a free key, e.g. F10.
+- It cuts to your chatting scene in the guitar look, pauses the background music, and takes you back when you press again. Text lives in `site/config.js` → `moments`.
+
 ## Daily use
 
 - **Change text, schedule, handles, theme:** edit `site/config.js` on github.com (pencil icon) → Commit. About a minute later OBS updates.

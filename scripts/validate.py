@@ -21,6 +21,9 @@ if node:
         for k in ('avatar', 'brandAvatar'):
             if cfg.get(k) and not (site / cfg[k]).exists():
                 errors.append(f'config.js {k} points at missing file {cfg[k]}')
+        for k, m in (cfg.get('moments') or {}).items():
+            if not (site / 'themes' / m.get('theme', '') / 'theme.js').exists(): errors.append(f"config.js moments.{k}: theme '{m.get('theme')}' does not exist")
+            if not (site / 'scenes' / f"{m.get('scene')}.html").exists(): errors.append(f"config.js moments.{k}: scene '{m.get('scene')}' does not exist")
         if len(cfg.get('handles', [])) == 0: warns.append('no social handles configured')
 else:
     warns.append('node not found: skipped config.js execution check')
