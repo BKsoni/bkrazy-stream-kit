@@ -24,6 +24,7 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
   To add one: a config block plus a theme folder. The header button, the `mode.<id>` action and its OBS hotkey trigger appear by themselves. `core/moments.js` (dock)
   runs it (`start` / `stop` / `toggle`); `setMoment` in `core/kit.js` does the swap inside the scene; a scene reads `BK.moment` and gets `onMoment`.
   A theme places art around the chatting boxes with `--cam-x/y/w/h`, `--chat-x/y/w/h`, `--gap-x` (set on `#stage`) and can draw a HUD in `#momentHud`.
+  `sound` is its title sound: `BK.titleSound(src)` plays one from any scene (replay uses it too). The files in `site/assets/sfx/` were synthesised for this kit, so no licence is needed.
   `listen: true` sends the mic level as `{type:'level', v}`. OBS cannot tell pages when a hotkey is released, so a hold-to-show mode needs a small OBS script to call start/stop.
 
 ## Rules
