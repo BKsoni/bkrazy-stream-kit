@@ -209,14 +209,42 @@ window.BK_CONFIG = {
     levels: ['CALM', 'SALTY', 'TILTED', 'FULL TILT'],
     lines: ['WHIFFED!', 'BRO, WHAT?', 'AIM KAHAN HAI?', 'THAT WAS LAG', 'DON’T CLIP THAT', 'EK AUR CHANCE'],   // one at random, '' = none
     /* Moods: keep holding and scroll. Up = hype, down = sad, another notch = another burst. Let go and it all stops.
-       music = a loop that starts at once, your playlist waits meanwhile (made for this kit, no copyright claims) */
+       Every time a mood starts it draws one track and one look at random; nothing comes back until the whole pool had its turn.
+       music = loops that start at once, your playlist waits meanwhile (made for this kit, no copyright claims). bpm keeps the art on the beat.
+       looks = prop + matching colours, backdrop and effects (drawn in core/moods.js), word = the big text behind you. Delete a line to drop it from the pool. */
     moodVolume: .6,
     moods: {
-      hype: { wheel: 'up', label: 'Hype', music: 'assets/music/mood-hype.mp3', word: 'HYPE!',
-              meter: 'Hype meter', levels: ['NICE', 'HYPED', 'ON FIRE', 'GOD MODE'],
+      hype: { wheel: 'up', label: 'Hype', meter: 'Hype meter', levels: ['NICE', 'HYPED', 'ON FIRE', 'GOD MODE'],
+              music: [
+                { src: 'assets/music/mood-hype.mp3', bpm: 140 },          // festival drop
+                { src: 'assets/music/mood-hype-phonk.mp3', bpm: 130 },    // phonk, cowbell and 808
+                { src: 'assets/music/mood-hype-dhol.mp3', bpm: 104 },     // bhangra, dhol and tumbi
+                { src: 'assets/music/mood-hype-chip.mp3', bpm: 150 },     // 8-bit victory
+                { src: 'assets/music/mood-hype-brass.mp3', bpm: 144 },    // stadium brass
+              ],
+              looks: [
+                { id: 'aura', word: 'HYPE!' },            // gold shades, confetti
+                { id: 'thug', word: 'THUG LIFE' },        // pixel shades, falling cash
+                { id: 'cyber', word: 'GOD MODE' },        // LED visor, neon grid
+                { id: 'star', word: 'SUPERSTAR' },        // star glasses, disco dots
+                { id: 'fire', word: 'ON FIRE' },          // burning shades, flames
+                { id: 'king', word: 'CHAMPION' },         // crown and gold shades, coins
+              ],
               lines: ['CLUTCH!', 'CHICKEN DINNER!', 'EZ CLAP', 'KYA MAARA!', 'TOO GOOD!', 'AURA +1000'] },
-      sad:  { wheel: 'down', label: 'Sad', music: 'assets/music/mood-sad.mp3', word: 'PAIN',
-              meter: 'Pain meter', levels: ['OUCH', 'SAD', 'CRYING', 'EMOTIONAL DAMAGE'],
+      sad:  { wheel: 'down', label: 'Sad', meter: 'Pain meter', levels: ['OUCH', 'SAD', 'CRYING', 'EMOTIONAL DAMAGE'],
+              music: [
+                { src: 'assets/music/mood-sad.mp3', bpm: 62 },            // solo violin
+                { src: 'assets/music/mood-sad-piano.mp3', bpm: 58 },      // piano in the rain
+                { src: 'assets/music/mood-sad-flute.mp3', bpm: 60 },      // bamboo flute
+                { src: 'assets/music/mood-sad-box.mp3', bpm: 84 },        // music box
+              ],
+              looks: [
+                { id: 'tears', word: 'PAIN' },            // waterfall tears, rain
+                { id: 'heartbreak', word: 'HEARTBREAK' }, // cracked heart glasses, broken hearts
+                { id: 'puppy', word: 'PLEASE...' },       // huge puppy eyes, bubbles
+                { id: 'noir', word: 'THE END' },          // runny mascara, tiny violin, old film
+                { id: 'frozen', word: 'FROZEN' },         // iced-over glasses, snow
+              ],
               lines: ['WHY ME?', 'SED LIFE', 'KYUN, BHAI?', 'SO CLOSE...', 'AURA -1000', 'GO NEXT...'] },
     },
   },

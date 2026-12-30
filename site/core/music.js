@@ -201,11 +201,11 @@
     if (on === ducked) return; ducked = on;
     if (cur) ramp(cur, on ? target() * (BK.cfg.soundboardDuck == null ? 0.35 : BK.cfg.soundboardDuck) : target(), on ? 150 : 600);
   }
-  /* face-focus moods: a short loop over the (silent) playlist, gapless and fading in and out by itself. Loaded once, when face focus is first used */
+  /* face-focus moods: a short loop over the (silent) playlist, gapless and fading in and out by itself. Only the ones that come up next stay decoded */
   const loops = new Map(); let actx = null, moodPlay = null;
   const loop = src => { if (!loops.has(src)) loops.set(src, fetch(BK.ROOT + src).then(r => { if (!r.ok) throw new Error(src); return r.arrayBuffer(); }).then(b => actx.decodeAudioData(b)).catch(e => { loops.delete(src); throw e; })); return loops.get(src); };
   async function mood(m) {
-    if (m.action === 'ready') { actx = actx || new AudioContext(); m.srcs.forEach(s => loop(s).catch(e => console.warn('[music] mood', e))); return; }
+    if (m.action === 'ready') { actx = actx || new AudioContext(); for (const k of [...loops.keys()]) if (!m.srcs.includes(k)) loops.delete(k); m.srcs.forEach(s => loop(s).catch(e => console.warn('[music] mood', e))); return; }
     const old = moodPlay, me = moodPlay = m.action === 'play' && m.src ? {} : null;
     if (old && old.gain) { const t = actx.currentTime; old.gain.gain.cancelScheduledValues(t); old.gain.gain.setTargetAtTime(0, t, .07); old.node.stop(t + .5); }
     if (me) {

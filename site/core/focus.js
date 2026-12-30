@@ -4,8 +4,8 @@
    just carry on) → backdrop (?scene=focus&layer=back, seen when the cam background is keyed out) → the cam → the HUD (?scene=focus).
    The first and last frame look exactly like the scene you were on, so the scene cut itself is invisible.
    press() / release() only say what you want; drive() gets there, so a very quick tap can never leave it stuck on.
-   Moods: while you hold, wheel up = hype, wheel down = sad (config.focus.moods). A mood sends {type:'mood'} to the HUD and backdrop, its
-   music to the music engine, and switches on face tracking (core/face.js) so glasses and tears sit on your eyes. Letting go ends it all.
+   Moods: while you hold, wheel up = hype, wheel down = sad (config.focus.moods). A mood draws a look (core/moods.js) and a track from their
+   pools, sends {type:'mood'} to the HUD and backdrop, its music to the music engine, and switches on face tracking (core/face.js) so glasses and tears sit on your eyes. Letting go ends it all.
    Needs: BKOBS (with batch), BKActions, BKReplay, BKMoments, BKFace. Wheel and key release comes from site/obs/bk-hold.lua. */
 (function () {
   const SCENE = 'BK Face Focus', HUD = 'BK Face Focus HUD', BACKDROP = 'BK Face Focus Backdrop', KEY = 'bk-focus', BACK = 'bk-focus-back';
@@ -132,14 +132,31 @@
   /* ---- moods ---- */
   const moodFor = dir => Object.keys(cfg.moods).find(k => cfg.moods[k].wheel === dir);
   const pickLine = list => { let i = Math.floor(Math.random() * list.length); if (list[i] === lastLine) i = (i + 1) % list.length; return lastLine = list[i] || ''; };
+  /* a shuffled pool per list: everything gets its turn before anything repeats, and a new round never opens with the last one */
+  const pools = {}, last = {};
+  function next(key, list, take) {
+    const all = [].concat(list || []); if (!all.length) return null;
+    const p = pools[key] = pools[key] || [];
+    if (!p.length) {
+      p.push(...all); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+      if (p.length > 1 && p[0] === last[key]) p.push(p.shift());
+    }
+    return take ? last[key] = p.shift() : p[0];
+  }
+  const track = t => typeof t === 'string' ? { src: t } : t || {};
+  // only the tracks that come up next are kept decoded in memory
+  const cue = () => send({ type: 'mood-music', action: 'ready', srcs: Object.keys(cfg.moods).map(k => track(next(k + '.music', cfg.moods[k].music)).src).filter(Boolean) });
   function setMood(id) {
     const m = cfg.moods[id];
     if (!m) return;
     if (!want) return toast(`Hold ${cfg.label} first, then scroll`);
     if (mood === id) return send({ type: 'mood', id, again: true });          // another notch: another burst
     mood = id;
-    send({ type: 'mood', id, line: pickLine(m.lines || []) });
-    send({ type: 'mood-music', action: 'play', src: m.music, volume: cfg.moodVolume });
+    const l = next(id + '.looks', m.looks, true), lookId = l && (l.id || l), t = track(next(id + '.music', m.music, true));
+    let beat = 60 / (t.bpm || 140); while (beat < .6) beat *= 2;
+    send({ type: 'mood', id, look: lookId, beat: +beat.toFixed(3), line: pickLine(l && l.lines || m.lines || []) });
+    send({ type: 'mood-music', action: 'play', src: t.src, volume: t.volume == null ? cfg.moodVolume : t.volume });
+    cue();
     if (items && window.BKFace) BKFace.start(items.camName, look, eyes).catch(e => console.warn('[face]', e));
     notify();
   }
@@ -186,7 +203,7 @@
     on = true; notify();
     seen = null;
     send({ type: 'focus', on: true, line: pickLine(cfg.lines) });
-    send({ type: 'mood-music', action: 'ready', srcs: Object.values(cfg.moods).map(m => m.music).filter(Boolean) });
+    cue();
     if (window.BKFace && Object.keys(cfg.moods).length) BKFace.load().catch(e => console.warn('[face]', e));      // only the first time does any work
     if (cfg.listen !== false && window.BKMoments) BKMoments.listen(true).catch(() => {});
     await fly(start, closeUp(), cfg.flyMs, easeOut);
