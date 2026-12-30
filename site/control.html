@@ -12,6 +12,7 @@
 <script src="core/actions.js"></script>
 <script src="core/replay.js"></script>
 <script src="core/sfx.js"></script>
+<script src="core/mic.js"></script>
 <script src="core/moments.js"></script>
 <script src="core/face.js"></script>
 <script src="core/focus.js"></script>
@@ -94,7 +95,7 @@
   .rp-big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
   .rp-big button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 14px; border-radius: 12px; font-size: 18px; transform: skewX(-6deg) }
   .rp-big button > * { transform: skewX(6deg) } .rp-big small { font-weight: 500; font-size: 11px; color: #9a9aa6 }
-  #rpSave b { color: #ff5b5b } #rpPlay { background: #c6ff3d; color: #111; border-color: #c6ff3d } #rpPlay small { color: #2d3d0a }
+  #rpSave b { color: #ff5b5b } #rpPlay { background: #c6ff3d; color: #111; border-color: #c6ff3d } #rpPlay small, .rp-big button.on small { color: #2d3d0a }
   .rp-big button:disabled { opacity: .45; cursor: default }
   .rp-state { font-size: 11px; color: #9a9aa6; margin: 8px 0 0; display: flex; gap: 6px; flex-wrap: wrap }
   .rp-state span { padding: 2px 8px; border-radius: 999px; border: 1px solid #2a2a31 } .rp-state span.ok { color: #c6ff3d; border-color: #5d8a1f } .rp-state span.bad { color: #f9a825; border-color: #f9a825 }
@@ -183,8 +184,24 @@
   <div class="volrow"><span>🔈</span><input id="mVol" type="range" min="0" max="100"><span id="mVolN">0</span></div>
 
   <nav class="subtabs" id="subtabs">
-    <button data-s="queue">▶ Playing</button><button data-s="find">🔎 Find music</button><button data-s="scenes">🎬 Per scene</button><button data-s="board">🔊 Board</button>
+    <button data-s="queue">▶ Playing</button><button data-s="find">🔎 Find music</button><button data-s="scenes">🎬 Per scene</button><button data-s="board">🔊 Board</button><button data-s="mic">🎙 Mic</button>
   </nav>
+
+  <!-- ---- mic modes ---- -->
+  <div class="sub" data-sub="mic">
+    <div class="rp-big" id="miModes"><button data-m="speak"><b>🎙 Speaking</b><small>clean voice, no room noise</small></button><button data-m="sing"><b>🎤 Singing</b><small>guitar gets through, echo</small></button></div>
+    <p class="note" id="miState"></p>
+    <h2>Echo when singing</h2>
+    <div class="volrow" style="margin-bottom:4px"><span>Dry</span><input id="miEcho" type="range" min="0" max="100" aria-label="Echo amount"><span id="miEchoN" style="width:34px"></span></div>
+    <h2>Set the level for your voice</h2>
+    <div class="row"><button id="miTune">Tune</button><span class="note" id="miTuneMsg" style="margin:0;flex:1"></span></div>
+    <p class="note">Do it once for Speaking and once for Singing, off stream: the filters go off for about 12 seconds while it listens. Again if you move the mic.</p>
+    <details><summary>Microphone and your own filters</summary>
+      <select id="miPick" style="margin-bottom:6px" aria-label="Microphone source"></select>
+      <div class="row"><button id="miOwn">Use my own filters</button></div>
+      <p class="note">Your own OBS filters are only switched off, never deleted. This button brings them back as they were. Guitar mode still switches to Singing and back.</p></details>
+  </div>
+
 
   <!-- ---- soundboard ---- -->
   <div class="sub" data-sub="board">
@@ -695,13 +712,35 @@
     } catch (e) { m.textContent = e.message; }
   };
   function paintKeys() {
-    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Pop-ups', 'Modes', 'Hold'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
+    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Pop-ups', 'Modes', 'Mic', 'Hold'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
       <code>${a.wheel ? 'Scroll ' + a.wheel + ' while holding Face focus (needs the script), or bind BK Hotkeys → Show “' + esc(a.obsName) + '”' : a.hold ? 'BK Hold: ' + esc(a.label) + ' (needs the script: Live tab → Face focus)' : a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
       + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
   }
   BKOBS.onStatus(s => { paintReplay(); const m = $('obsMsg'); if (s.ready) m.textContent = 'Linked. Click “Set up OBS scenes” once.'; else if (s.error) m.textContent = s.error; });
   if (!BKOBS.ready && !BKOBS.settings().auto) $('rpObs').open = true;
   paintKeys(); paintReplay(); setInterval(paintReplay, 15000);
+
+  /* ---------- mic: speaking / singing (config.js → mic, core/mic.js) ---------- */
+  let miShown = null;
+  function paintMic() {
+    const m = BKMic.mode, t = BKMic.tuning, d = BKMic.tuned, off = !BKOBS.ready;
+    document.querySelectorAll('#miModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    $('miOwn').classList.toggle('on', m === 'own');
+    $('miState').textContent = off ? 'Not linked to OBS. Connect it in the Replay tab.' : !BKMic.mic ? 'No microphone found in OBS.' : `Source: ${BKMic.mic}${m === 'own' ? ' · your own filters are on' : ''}`;
+    if (document.activeElement !== $('miEcho')) $('miEcho').value = Math.round(BKMic.echo * 100); $('miEchoN').textContent = +$('miEcho').value ? $('miEcho').value + '%' : 'off';
+    $('miTune').disabled = off || !!t || m === 'own'; $('miTune').textContent = m === 'sing' ? 'Tune Singing' : 'Tune Speaking'; $('miTune').classList.toggle('on', !!t);
+    $('miTuneMsg').textContent = t ? { wait: 'Getting ready…', quiet: 'Stay quiet for 3 seconds…', voice: t.m === 'sing' ? 'Now play and sing, like on stream…' : 'Now talk, like on stream…' }[t.step] : m === 'own' ? 'Pick Speaking or Singing first.' : d ? `Level ${d.db > 0 ? '+' : ''}${d.db} dB. ${d.tip}` : 'Not tuned yet.';
+    const key = BKMic.mics.join('|') + '>' + BKMic.mic;
+    if (key !== miShown) { miShown = key; $('miPick').innerHTML = BKMic.mics.map(n => `<option${n === BKMic.mic ? ' selected' : ''}>${esc(n)}</option>`).join('') || '<option>No microphone found</option>'; }
+  }
+  const miErr = e => toast(e.message || String(e));
+  document.querySelectorAll('#miModes button').forEach(b => b.onclick = () => BKMic.set(b.dataset.m).catch(miErr));
+  $('miOwn').onclick = () => BKMic.set(BKMic.mode === 'own' ? 'speak' : 'own').catch(miErr);
+  $('miEcho').oninput = e => $('miEchoN').textContent = +e.target.value ? e.target.value + '%' : 'off';
+  $('miEcho').onchange = e => BKMic.setEcho(e.target.value / 100).catch(miErr);
+  $('miTune').onclick = () => BKMic.tune().then(() => toast('Mic tuned'), miErr);
+  $('miPick').onchange = e => BKMic.pick(e.target.value).catch(miErr);
+  BKMic.init({ toast, notify: paintMic }); paintMic();
 
   /* ---------- modes: one press in, one press back (config.js → moments) ---------- */
   function paintModes() {

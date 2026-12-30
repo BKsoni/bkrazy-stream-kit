@@ -178,10 +178,11 @@ window.BK_CONFIG = {
        obsScene = optional: the exact OBS scene name, if you want to force one
        music    = 'pause' stops the background music while the mode is on and resumes it after
        sound    = optional: a short sound that plays with its title (volume: control panel → Sound → Board)
-       listen   = true: the scene reacts to your mic level (needs the OBS link) */
+       listen   = true: the scene reacts to your mic level (needs the OBS link)
+       mic      = 'sing' switches the mic to its singing sound while the mode is on (see MIC below) */
   moments: {
     guitar: {
-      label: 'Guitar mode', emoji: '🎸', scene: 'chatting', theme: 'guitar', music: 'pause', listen: true,
+      label: 'Guitar mode', emoji: '🎸', scene: 'chatting', theme: 'guitar', music: 'pause', listen: true, mic: 'sing',
       sound: 'assets/sfx/guitar-hit.mp3',           // plays with the splash title
       splash: 'Guitar Mode',                         // big words while it switches
       camTag: 'LEAD GUITAR',
@@ -195,6 +196,31 @@ window.BK_CONFIG = {
         'Guess the song, first one gets a shoutout',
       ],
     },
+  },
+
+  /* ---------------- MIC (needs the OBS link) ----------------
+     Two sounds for your microphone, switched in the control panel → Sound → Mic, with a hotkey, or by a mode like guitar.
+     Each line is an OBS filter, top to bottom: [name, OBS filter kind, settings]. Press Tune in the panel once per sound: it sets "Level" for your
+     voice and room, and that beats the number here. Your own OBS filters are only switched off; "My own filters" brings them back.
+       source = the exact OBS source name, or null to find it     auto = true: speaking is on by itself as soon as OBS links
+       echo   = 0 to 1, singing only (the panel's slider overrides it)     taps = the repeats: how late, and how much quieter than you */
+  mic: {
+    source: null, auto: true, echo: 0.5,
+    speak: [
+      ['Noise cleanup', 'noise_suppress_filter_v2', { method: 'rnnoise' }],              // fan, keyboard, traffic
+      ['Level', 'gain_filter', { db: 11 }],
+      ['Quiet gaps', 'expander_filter', { presets: 'expander', ratio: 2, threshold: -46, attack_time: 2, release_time: 250, output_gain: 0, detector: 'RMS' }],
+      ['Clarity', 'basic_eq_filter', { low: -1.5, mid: 0.5, high: 3 }],                  // less boom, more crisp
+      ['Even volume', 'compressor_filter', { ratio: 4, threshold: -24, attack_time: 3, release_time: 150, output_gain: 8, sidechain_source: 'none' }],
+      ['Peak guard', 'limiter_filter', { threshold: -4, release_time: 60 }],
+    ],
+    sing: [                                                                             // no noise cleanup and no gate: they eat the guitar
+      ['Level', 'gain_filter', { db: 8 }],
+      ['Clarity', 'basic_eq_filter', { low: 0, mid: 0, high: 2 }],
+      ['Even volume', 'compressor_filter', { ratio: 2, threshold: -20, attack_time: 20, release_time: 250, output_gain: 4, sidechain_source: 'none' }],
+      ['Peak guard', 'limiter_filter', { threshold: -3, release_time: 100 }],
+    ],
+    taps: [{ ms: 120, db: -11 }, { ms: 250, db: -16 }, { ms: 390, db: -22 }],
   },
 
   /* ---------------- POP-UPS (press a key, it plays and leaves by itself) ----------------

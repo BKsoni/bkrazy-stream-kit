@@ -10,7 +10,7 @@
   const KEY = 'bk-obs';
   const ls = { get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } },
                set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} } };
-  const BASE = 2047; let subs = BASE;                              // 2047 = every normal event
+  const BASE = 2047, extras = {}; let subs = BASE;                             // 2047 = every normal event
   let ws = null, ready = false, state = 'off', error = '', retry = null, seq = 0, wantOpen = false;
   const pending = new Map(), handlers = new Map(), statusFns = [];
 
@@ -81,8 +81,9 @@
       setTimeout(() => { if (pending.has(requestId)) { pending.delete(requestId); fail(new Error('OBS batch timed out')); } }, 8000);
     });
   }
-  /* add high-volume events only while they are needed, e.g. subscribe(1 << 16) = InputVolumeMeters; subscribe(0) = back to normal */
-  function subscribe(extra) { subs = BASE | extra; if (ready) ws.send(JSON.stringify({ op: 3, d: { eventSubscriptions: subs } })); }
+  /* add high-volume events only while they are needed, e.g. subscribe(1 << 16) = InputVolumeMeters; subscribe(0) = back to normal.
+     who = each feature asks for itself, so one switching off never cuts another one's events */
+  function subscribe(extra, who = 'main') { extras[who] = extra; subs = Object.values(extras).reduce((a, b) => a | b, BASE); if (ready) ws.send(JSON.stringify({ op: 3, d: { eventSubscriptions: subs } })); }
   function fire(type, data) { [...(handlers.get(type) || []), ...(handlers.get('*') || [])].forEach(fn => { try { fn(data, type); } catch (e) { console.error(e); } }); }
   function on(type, fn) { if (!handlers.has(type)) handlers.set(type, []); handlers.get(type).push(fn); return () => handlers.set(type, handlers.get(type).filter(f => f !== fn)); }
   function onStatus(fn) { statusFns.push(fn); fn(status()); }

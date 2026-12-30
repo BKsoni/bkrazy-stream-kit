@@ -40,6 +40,11 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
   in `core/popups.js` (size + html) with its styles in `core/popups.css`; placing clear of cam, crosshair and HUD, scaling, sound and timing are shared. Give a new HUD piece a line in `AVOID` there.
   `scripts/make_popup_sound.py` writes the like + subscribe sound; its beats match the CSS delays.
 
+- **Mic modes** (`config.js` → `mic`): `speak` (default), `sing` (no noise suppression, echo) and `own` (the streamer's own filters). `core/mic.js` (dock) adds both filter sets to the mic in OBS
+  and only switches them on and off; never delete or edit filters that do not start with `BK `. A mode asks for a mic sound with `mic: 'sing'` in its `moments` block and gets the old one back after.
+  OBS has no echo filter: the echo is delayed copies of the mic in the scene "BK Mic Echo", which must stay muted whenever the mic is muted, absent from the scene, or not singing.
+  High-volume OBS events: `BKOBS.subscribe(flags, who)`, one `who` per feature.
+
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
 2. Keep both canvases exact: 1080x1920 (vertical, the default) and 1920x1080 (horizontal, `config.orientation` or the control panel switch). The live scene must stay transparent in both (it sits over the game and face cam): never give `body`, `html` or `#stage` an opaque background for it — inside OBS (`html.bk-obs`, set when `window.obsstudio` exists) the kit forces them transparent, including when the source size does not match the canvas (`bk-windowed`). Horizontal-only CSS lives in `site/core/kit-h.css` under `html[data-orient="h"]`; horizontal themes (`arcade`, `vice`, `studio`) set `horizontal: true` and are skipped in vertical. `[data-camside="left"]` mirrors the live HUD: the rects are flipped in `scenes/live.html`, so new HUD pieces need a width in `layoutsHorizontal.<name>.hud` to mirror correctly.
