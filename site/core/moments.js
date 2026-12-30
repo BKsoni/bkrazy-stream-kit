@@ -4,7 +4,8 @@
    stop():    cut back to where you were → the kit scene gets its normal look again.
    toggle(id) is what buttons and hotkeys use. start and stop are separate on purpose, so a hold-to-show mode
    (press = start, release = stop) can use the same two calls.
-   Needs: BKOBS, BKActions, BKReplay. Without the OBS link the look still changes, only the scene cut is skipped. */
+   `mic: 'sing'` in the config block also switches the mic sound (core/mic.js) and puts it back after.
+   Needs: BKOBS, BKActions, BKReplay, BKMic. Without the OBS link the look still changes, only the scene cut is skipped. */
 (function () {
   const KEY = 'bk-moment', defs = (window.BK_CONFIG || {}).moments || {};
   const METERS = 1 << 16;                                          // obs-websocket: InputVolumeMeters
@@ -36,7 +37,7 @@
   async function listen(on) {
     if (!on) { mics = null; O().subscribe(0); return; }
     if (!O().ready) return;
-    const list = (await O().call('GetInputList')).inputs.filter(i => /input_capture/.test(i.inputKind) && !/output/.test(i.inputKind));
+    const list = (await O().call('GetInputList')).inputs.filter(i => /input_capture/.test(i.inputKind) && !/output/.test(i.inputKind) && !BKMic.isTap(i.inputName));
     mics = new Set(list.map(i => i.inputName)); O().subscribe(METERS);
   }
   function onMeters(d) {
@@ -59,7 +60,9 @@
       }
       const music = def.music === 'pause' && (was ? was.music : musicOn());
       // going from one mode straight to another keeps the first way back
-      write({ id, t: Date.now(), target, back: was ? was.back : cur, music });
+      const mic = def.mic && (was && was.mic || BKMic.mode);        // the mic sound to go back to
+      write({ id, t: Date.now(), target, back: was ? was.back : cur, music, mic });
+      if (def.mic || (was && was.mic)) BKMic.set(def.mic || was.mic, { scene: target || cur }).catch(e => toast('Mic: ' + e.message));
       const away = target && target !== cur;
       send({ type: 'moment', id, on: true, instant: !!away });       // off screen: no need to animate the cover shut
       if (music && !(was && was.music)) send({ type: 'music', action: 'pause' });
@@ -80,6 +83,7 @@
       if (cutBack && O().ready && s.back && s.target && s.back !== s.target) {
         try { if (await program() === s.target) { await cut(s.back); away = true; } } catch (e) { toast(e.message); }
       }
+      if (s.mic) BKMic.set(s.mic).catch(e => toast('Mic: ' + e.message));
       if (away) await sleep(900);                                    // let the OBS transition finish before the look changes back
       send({ type: 'moment', id: s.id, on: false, instant: away });
       if (s.music) send({ type: 'music', action: 'play' });
