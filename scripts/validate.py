@@ -26,6 +26,14 @@ if node:
             if not (site / 'scenes' / f"{m.get('scene')}.html").exists(): errors.append(f"config.js moments.{k}: scene '{m.get('scene')}' does not exist")
         for s in [m.get('sound') for m in (cfg.get('moments') or {}).values()] + [(cfg.get('replay') or {}).get('titleSound')]:
             if s and not (site / s).exists(): errors.append(f'config.js: missing sound {s}')
+        moods_js = (site / 'core/moods.js').read_text(encoding='utf-8')
+        for k, m in ((cfg.get('focus') or {}).get('moods') or {}).items():
+            for t in m.get('music') if isinstance(m.get('music'), list) else [m.get('music')]:
+                src = t.get('src') if isinstance(t, dict) else t
+                if src and not (site / src).exists(): errors.append(f'config.js focus.moods.{k}: missing music {src}')
+            for l in m.get('looks') or []:
+                lid = l.get('id') if isinstance(l, dict) else l
+                if not re.search(rf'^    {re.escape(str(lid))}: {{ accent', moods_js, re.M): errors.append(f"config.js focus.moods.{k}: look '{lid}' is not in core/moods.js")
         if len(cfg.get('handles', [])) == 0: warns.append('no social handles configured')
 else:
     warns.append('node not found: skipped config.js execution check')
