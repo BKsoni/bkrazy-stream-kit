@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../core/kit-h.css">
 <script src="../config.js"></script>
 <script src="../core/kit.js"></script>
+<script src="../core/popups.js"></script>
 <script src="../core/goal.js"></script>
 </head>
 <body>
@@ -250,6 +251,7 @@
   const queue = []; let busy = false;
   function alert(a) { queue.push(a); if (!busy) next(); }
   function next() {
+    const hold = BKPopups.left(); if (hold && queue.length) { busy = true; return setTimeout(next, 300); }   // a pop-up is on: wait for it
     const a = queue.shift(); if (!a) { busy = false; return; }
     busy = true;
     const k = KINDS[a.kind] || KINDS.follow;
