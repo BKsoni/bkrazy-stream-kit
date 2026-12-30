@@ -60,6 +60,13 @@ Because they all share one origin, the control dock can drive every scene live.
 - **Hotkey while in-game:** OBS → Settings → Hotkeys → *BK Hotkeys* → Show "⚡ Guitar mode [mode.guitar]". Pick a free key, e.g. F10.
 - It cuts to your chatting scene in the guitar look, pauses the background music, and takes you back when you press again. Text lives in `site/config.js` → `moments`.
 
+## Like + Subscribe pop-up (one press)
+
+- **Button:** 👍 Like + Subscribe at the top of the control dock, on every tab. Key `L` works while the dock has focus.
+- **Hotkey while in-game:** OBS → Settings → Hotkeys → *BK Hotkeys* → Show "⚡ Like + Subscribe [popup.subscribe]". Pick a free key, e.g. F9. The dock has to be open and linked to OBS.
+- It plays for 8 seconds and leaves by itself; press again to hide it early. It works on the starting, chatting, live, BRB and ending scenes, with no new OBS source.
+- Text, length and size live in `site/config.js` → `popups`. Volume: dock → Sound → Board → Title sounds. See it in a browser: `/?scene=live&preview=1&popup=subscribe`.
+
 ## Face focus (hold a key)
 
 Hold the key and your cam flies out of its corner into a full-screen close-up; let go and it flies back into the game. Game sound, mic and music carry on.

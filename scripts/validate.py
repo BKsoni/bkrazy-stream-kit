@@ -24,7 +24,7 @@ if node:
         for k, m in (cfg.get('moments') or {}).items():
             if not (site / 'themes' / m.get('theme', '') / 'theme.js').exists(): errors.append(f"config.js moments.{k}: theme '{m.get('theme')}' does not exist")
             if not (site / 'scenes' / f"{m.get('scene')}.html").exists(): errors.append(f"config.js moments.{k}: scene '{m.get('scene')}' does not exist")
-        for s in [m.get('sound') for m in (cfg.get('moments') or {}).values()] + [(cfg.get('replay') or {}).get('titleSound')]:
+        for s in [m.get('sound') for m in (cfg.get('moments') or {}).values()] + [p.get('sound') for p in (cfg.get('popups') or {}).values()] + [(cfg.get('replay') or {}).get('titleSound')]:
             if s and not (site / s).exists(): errors.append(f'config.js: missing sound {s}')
         moods_js = (site / 'core/moods.js').read_text(encoding='utf-8')
         for k, m in ((cfg.get('focus') or {}).get('moods') or {}).items():

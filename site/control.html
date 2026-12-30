@@ -15,6 +15,7 @@
 <script src="core/moments.js"></script>
 <script src="core/face.js"></script>
 <script src="core/focus.js"></script>
+<script src="core/popups.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -27,10 +28,10 @@
   .mini .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700 }
   .mini .t span { color: #9a9aa6; font-weight: 500 }
   .mini button { padding: 4px 9px }
-  .modes { display: flex; gap: 6px; margin-bottom: 6px } .modes:empty { display: none }
+  .modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px } .modes:empty { display: none }
   .modes button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; border-radius: 10px }
   .modes button.on { animation: mdPulse 1.4s ease-in-out infinite alternate } @keyframes mdPulse { to { box-shadow: 0 0 0 3px rgba(198,255,61,.25) } }
-  #modeBtns { display: contents } #focusBtn { touch-action: none; user-select: none }
+  #modeBtns, #popBtns { display: contents } #focusBtn { touch-action: none; user-select: none }
   .fcam { position: relative; max-width: 420px; margin: 0 auto; border-radius: 10px; overflow: hidden; border: 1px solid #34343d; background: #0b0b0e; aspect-ratio: 16/9; touch-action: none; user-select: none; cursor: grab }
   .fcam img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none } .fcam img:not([src]) { visibility: hidden } .fcam img.mir { transform: scaleX(-1) }
   .fcam i { position: absolute; border: 2px solid #c6ff3d; border-radius: 4px; box-shadow: 0 0 0 999px rgba(0,0,0,.55); pointer-events: none }
@@ -151,7 +152,7 @@
   <div class="top"><span>BKRazy Control</span><small id="status">ready</small></div>
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
-  <div class="modes" id="modes"><span id="modeBtns"></span><button id="focusBtn" title="Hold it down: your cam fills the screen. Let go: back to the game"></button></div>
+  <div class="modes" id="modes"><span id="popBtns"></span><span id="modeBtns"></span><button id="focusBtn" title="Hold it down: your cam fills the screen. Let go: back to the game"></button></div>
   <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="replay">🎬 Replay</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
@@ -235,7 +236,7 @@
       <div class="row" style="margin-bottom:6px"><button id="dAuto">Off</button><span class="note" style="margin:0">Fresh trending mix each time the Starting scene appears</span></div>
       <div class="chips" id="dPool"></div><div class="note">Tick the categories it may pick from (none ticked = all).</div></details>
   </div>
-  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop · G guitar mode · hold F face focus</p>
+  <p class="keys">Shortcuts: space play/pause · ← → tracks · M mute · S new mix · 1–9 sounds · 0 stop · G guitar mode · L like + subscribe · hold F face focus</p>
 </div>
 
 <!-- ============ CHAT  (the chatting scene) ============ -->
@@ -656,7 +657,7 @@
     } else w.hidden = true;
   }
   /* ---------- instant replay + OBS link ---------- */
-  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)', 'hold.focus': 'hold any free key', 'focus.up': 'scroll up', 'focus.down': 'scroll down' };
+  const RKEYS = { 'replay.save': 'F12 (your key)', 'replay.play': 'F11 (again = stop)', 'mode.guitar': 'F10 (again = back)', 'popup.subscribe': 'F9 (again = hide)', 'hold.focus': 'hold any free key', 'focus.up': 'scroll up', 'focus.down': 'scroll down' };
   BKReplay.init({ send, toast, notify: () => paintReplay() });
   BKActions.bridge();
   BKActions.onRun((id, d, src) => { if (src === 'hotkey') toast('Hotkey: ' + d.label); });
@@ -694,7 +695,7 @@
     } catch (e) { m.textContent = e.message; }
   };
   function paintKeys() {
-    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Modes', 'Hold'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
+    $('keyList').innerHTML = BKActions.list().filter(a => ['Replay', 'Pop-ups', 'Modes', 'Hold'].includes(a.group)).map(a => `<div class="kl"><span><b>${esc(a.label)}</b></span><kbd>${esc(RKEYS[a.id] || 'any free key')}</kbd>
       <code>${a.wheel ? 'Scroll ' + a.wheel + ' while holding Face focus (needs the script), or bind BK Hotkeys → Show “' + esc(a.obsName) + '”' : a.hold ? 'BK Hold: ' + esc(a.label) + ' (needs the script: Live tab → Face focus)' : a.native ? esc(a.native) : 'BK Hotkeys → Show “' + esc(a.obsName) + '”'}</code></div>`).join('')
       + '<p class="note">Save Replay is OBS\'s own hotkey, so it works even if this dock is closed. The others need the dock open and linked.</p>';
   }
@@ -713,6 +714,14 @@
   }
   BKMoments.init({ send: m => send(m), sendLevel: v => { try { bc && bc.postMessage({ type: 'level', v, _id: 'l' + Date.now() + Math.random() }); } catch (_) {} }, toast, notify: paintModes, musicOn: () => !!(M.st && M.st.playing) });
   paintModes();
+
+  /* ---------- pop-ups: like + subscribe (config.js → popups, core/popups.js) ---------- */
+  const paintPopups = id => {
+    $('popBtns').innerHTML = '';
+    BKPopups.list.forEach(([k, d]) => { const b = btn(`${d.emoji || '★'} ${k === id ? 'Hide' : ''} ${d.label || k}`, () => BKActions.run('popup.' + k), k === id); b.title = 'Shows it on stream for ' + (d.seconds || 8) + ' seconds'; $('popBtns').appendChild(b); });
+  };
+  BKPopups.init({ send: m => send(m), notify: paintPopups });
+  paintPopups(null);
 
   /* ---------- face focus: on while you hold (core/focus.js) ---------- */
   function paintFocus() {
@@ -764,7 +773,7 @@
   { const v = parseFloat(ls.get('bk-title-vol')); $('thVol').value = Math.round((isNaN(v) ? cfg.titleSoundVolume : v) * 100); $('thVolN').textContent = $('thVol').value;
     $('thVol').oninput = e => { ls.set('bk-title-vol', e.target.value / 100); $('thVolN').textContent = e.target.value; };
     let a; const test = src => { if (a) a.pause(); a = new Audio(src); a.volume = $('thVol').value / 100; a.play().catch(e => toast(e.message)); };
-    [...Object.values(cfg.moments || {}).filter(m => m.sound).map(m => [(m.emoji || '') + ' ' + m.label, m.sound]), ['🎬 Replay', cfg.replay.titleSound]].forEach(([l, s]) => s && $('thTest').appendChild(btn('▶ ' + l, () => test(s)))); }
+    [...Object.values(cfg.moments || {}).filter(m => m.sound).map(m => [(m.emoji || '') + ' ' + m.label, m.sound]), ...Object.values(cfg.popups || {}).map(p => [(p.emoji || '') + ' ' + p.label, p.sound]), ['🎬 Replay', cfg.replay.titleSound]].forEach(([l, s]) => s && $('thTest').appendChild(btn('▶ ' + l, () => test(s)))); }
   function sbPlay(slot) {
     if (!sbRecs[slot]) return sbAdd(slot);
     send({ type: 'sfx', action: 'toggle', slot, master: sbMaster() }, true);   // playing → stops it, otherwise starts it
@@ -843,6 +852,7 @@
     else if (k === '0') BKActions.run('sound.stop', null, 'key');
     else if (k === 'r') BKActions.run('replay.save', null, 'key');
     else if (k === 'g') BKActions.run('mode.guitar', null, 'key');
+    else if (k === 'l') BKActions.run('popup.subscribe', null, 'key');
     else if (k === 'p') BKActions.run('replay.play', null, 'key');
   });
 

@@ -197,6 +197,21 @@ window.BK_CONFIG = {
     },
   },
 
+  /* ---------------- POP-UPS (press a key, it plays and leaves by itself) ----------------
+     Shows over whichever kit scene is on, clear of your cam, the crosshair and the HUD. Each one gets a button at the top of the
+     control panel and an OBS hotkey. Press again while it is up to hide it. Add one: copy the block and give it a new name.
+       seconds = how long it stays (6 or more)     size = 1 is normal, 0.8 smaller, 1.2 bigger
+       lines   = one is picked at random each time  sound = volume is control panel → Sound → Board → Title sounds */
+  popups: {
+    subscribe: {
+      label: 'Like + Subscribe', emoji: '👍',
+      title: 'Like + Subscribe',
+      lines: ['Ek like toh banta hai!', 'Subscribe karo, aura +1000', 'Free hai bhai, daba do!', 'Squad join karo!'],
+      seconds: 8, size: 1,
+      sound: 'assets/sfx/subscribe-quest.mp3',
+    },
+  },
+
   /* ---------------- FACE FOCUS (hold a key) ----------------
      While you hold the key your cam fills the screen, zoomed in on your face; let go and you are back in the game.
      Frame your face and pick the camera in the control panel (Live tab → Face focus). */
