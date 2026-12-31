@@ -52,7 +52,7 @@ Friends on voice chat are desktop sound, so they are on track 3. If you play on 
 | Canvas and output | 3840x1080, 60 FPS, no scaling |
 | Video | AMD hardware H.264, CQP 19 |
 | File | One Hybrid MP4. If OBS or the PC crashes, what was recorded so far should still open |
-| Audio | 3 tracks, AAC 320 kbps |
+| Audio | 3 tracks, AAC. Track 1 is 320 kbps, tracks 2 and 3 are 256. Keep track 1 the highest: Windows plays only one track, and with equal bitrates it picked track 3, so your voice seemed missing |
 | Mic | Peak limiter on. *Offline - Noise cleanup* is there but off: noise is easier to remove later than to undo |
 
 **Disk space:** expect very roughly 15 to 30 GB per hour, more in busy games. Check the free space before a long session.
