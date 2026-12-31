@@ -51,11 +51,11 @@ Friends on voice chat are desktop sound, so they are on track 3. If you play on 
 |---|---|
 | Canvas and output | 3840x1080, 60 FPS, no scaling |
 | Video | AMD hardware H.264, CQP 19 |
-| File | MKV, then an MP4 copy is made automatically |
+| File | One Hybrid MP4. If OBS or the PC crashes, what was recorded so far should still open |
 | Audio | 3 tracks, AAC 320 kbps |
 | Mic | Peak limiter on. *Offline - Noise cleanup* is there but off: noise is easier to remove later than to undo |
 
-**Disk space:** both the MKV and the MP4 are kept. Once the MP4 plays, delete the MKV.
+**Disk space:** expect very roughly 15 to 30 GB per hour, more in busy games. Check the free space before a long session.
 
 **If 60 FPS drops frames:** first cap the game's frame rate a little below what it reaches. If that is not enough, set
 **Settings > Output > Recording > Preset** to Speed. Last, set **Settings > Video > FPS** to 30.
