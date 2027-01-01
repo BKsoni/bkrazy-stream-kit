@@ -17,6 +17,7 @@
 <script src="core/face.js"></script>
 <script src="core/focus.js"></script>
 <script src="core/popups.js"></script>
+<script src="core/characters.js"></script>
 <style>
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
   @font-face { font-family: 'Space Grotesk'; src: url('core/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
@@ -136,6 +137,7 @@
   .transport button.big:hover { filter: brightness(1.08) }
   .volrow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #9a9aa6 }
   .volrow input { flex: 1; width: auto } .volrow span:last-child { width: 26px; text-align: right; font-size: 11px }
+  .modes[hidden] { display: none } .cast { border: 1px solid #c6ff3d55; background: #1b1b20; border-radius: 10px; padding: 8px 10px; margin: 6px 0 } .cast[hidden] { display: none } .cast > b { color: #c6ff3d; font-size: 12px } .cast .row { margin-top: 6px } .cast .note { margin: 6px 0 }
   .subtabs { display: flex; gap: 4px; background: #1b1b20; border: 1px solid #2a2a31; border-radius: 10px; padding: 3px; margin-bottom: 9px }
   .subtabs button { flex: 1; border: 0; background: none; color: #9a9aa6; padding: 7px 4px; font-size: 12px; border-radius: 7px }
   .subtabs button.on { background: #2f2f38; color: #c6ff3d }
@@ -154,6 +156,13 @@
   <div class="conn" id="conn"></div><div class="warn" id="warn" hidden></div>
   <div class="mini"><div class="t" id="miniT">Nothing playing</div><button id="miniPrev">⏮</button><button id="miniToggle">▶</button><button id="miniNext">⏭</button></div>
   <div class="modes" id="modes"><span id="popBtns"></span><span id="modeBtns"></span><button id="focusBtn" title="Hold it down: your cam fills the screen. Let go: back to the game"></button></div>
+  <div class="cast" id="cast" hidden>
+    <b>● Offline recording setup</b><div class="row" id="castBtns"></div><p class="note" id="castNote"></p><button id="castSetup">Set up the offline scene</button>
+    <details id="castMore"><summary>Props and voice timing</summary>
+      <div class="row" id="castLag"></div><p class="note">With the delay, your cam and mic are both recorded 0.2 seconds late, so the props stay on your head when you move fast. Change it before a recording, not during one.</p>
+      <div class="volrow"><span>Props early</span><input id="castTrim" type="range" min="-120" max="120" step="10" aria-label="Props earlier or later"><span id="castTrimN" style="width:52px"></span></div>
+      <p class="note">Leave it at 0. If the shades trail behind your head, move it right. If they run ahead, move it left.</p></details>
+  </div>
   <nav class="tabs" id="tabs"><button data-t="sound">🎵 Sound</button><button data-t="chat">💬 Chat</button><button data-t="live">🎛 Live</button><button data-t="replay">🎬 Replay</button><button data-t="look">🎨 Look</button></nav>
 </header>
 
@@ -655,7 +664,7 @@
   function conn() {
     const now = Date.now(), heard = k => HB[k] && now - HB[k] < 12000, any = NAMES.some(([k]) => heard(k));
     $('conn').innerHTML = '<span>OBS:</span>' + NAMES.map(([k, n]) => `<span class="c ${heard(k) ? 'ok' : ''}">${heard(k) ? '●' : '○'} ${n}</span>`).join('') + '<span title="Grey scenes that are not on air are normal; BK Music should always be green">?</span>';
-    const w = $('warn');
+    const w = $('warn'); if (BKOffline.ready) { w.hidden = true; return; }      // the offline recording setup has no kit scenes, and that is right
     if (now - T0 < 7000) { w.hidden = true; return; }
     if (!any) {
       w.hidden = false;
@@ -761,6 +770,21 @@
   };
   BKPopups.init({ send: m => send(m), notify: paintPopups });
   paintPopups(null);
+
+  /* ---------- roleplay characters in the offline recording setup (characters.json, core/characters.js) ---------- */
+  function paintCast() {
+    const C = BKCharacters; $('cast').hidden = !C.linked; $('modes').hidden = C.linked; if (!C.linked) return;
+    $('castBtns').innerHTML = ''; if (C.set) C.list.forEach(c => { const b = btn(`${c.name} · ${c.key}`, () => BKActions.run('character.' + c.id), c.id === C.on); b.title = c.who; $('castBtns').appendChild(b); });
+    const off = C.list.filter(c => C.voices[c.id] && C.voices[c.id] !== 'ok').map(c => c.name);
+    $('castNote').textContent = C.note || (!C.here ? 'Connecting…' : !C.set ? 'Adds the props, a voice filter on your mic and the key triggers. Everything you have stays as it is.' : off.length ? `Voice is off for ${off.join(', ')}: pick the plugin in OBS, Mic → Filters → BK Voice · ${off[0]}. The props work without it.` : 'Props and voice are ready.');
+    $('castSetup').hidden = !C.here; $('castSetup').textContent = C.set ? 'Check the setup again' : 'Set up the offline scene'; $('castMore').hidden = !C.set;
+    $('castLag').innerHTML = ''; C.delays.forEach(ms => $('castLag').appendChild(btn(ms ? `Cam + mic delay ${ms / 1000} s` : 'No delay', () => BKCharacters.setLag(ms).catch(e => toast(e.message)), ms === C.lag)));
+    $('castTrim').value = C.trim; $('castTrimN').textContent = (C.trim > 0 ? '+' : '') + C.trim + ' ms';
+  }
+  $('castSetup').onclick = () => BKCharacters.setup().then(() => toast('The offline scene is ready'), e => toast(e.message));
+  $('castTrim').onchange = e => BKCharacters.setTrim(+e.target.value);
+  bc && bc.addEventListener('message', e => { if (e.data && e.data.type === 'character-hello') BKCharacters.hello(); });
+  BKCharacters.init({ send: m => send(m, true), sendFast: m => { try { bc && bc.postMessage(Object.assign(m, { _id: 'c' + Date.now() + Math.random() })); } catch (_) {} }, toast, notify: paintCast, baseUrl: location.href.split(/[?#]/)[0].replace(/control\.html$/, '') });
 
   /* ---------- face focus: on while you hold (core/focus.js) ---------- */
   function paintFocus() {

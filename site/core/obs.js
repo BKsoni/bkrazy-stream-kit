@@ -5,8 +5,13 @@
    BKOBS.batch([[type, data], …])  → many requests in one go, in order; { perFrame: true } = timed by OBS video frames
    BKOBS.on(eventType, fn)         → listen to an OBS event ('*' = every event)
    BKOBS.onStatus(fn)              → fn({ ready, state, error })
-   BKOBS.connect(settings?) / disconnect() / settings() */
+   BKOBS.connect(settings?) / disconnect() / settings()
+
+   BKOffline is a second link of the same kind, to the OBS that "Start Offline Recording.cmd" opens (port 4466, same password).
+   Only core/characters.js may use it: everything else talks to BKOBS, so mic modes, replay and the rest can never touch the offline setup. */
 (function () {
+  const OFFLINE_PORT = 4466;
+  function makeLink(fixed, rest) {                                  // fixed = { port } beats the saved settings; rest() = true: do not try now
   const KEY = 'bk-obs';
   const ls = { get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } },
                set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {} } };
@@ -14,7 +19,7 @@
   let ws = null, ready = false, state = 'off', error = '', retry = null, seq = 0, wantOpen = false;
   const pending = new Map(), handlers = new Map(), statusFns = [];
 
-  const settings = () => Object.assign({ host: '127.0.0.1', port: 4455, password: '', auto: false }, ls.get());
+  const settings = () => Object.assign({ host: '127.0.0.1', port: 4455, password: '', auto: false }, ls.get(), fixed);
   const status = () => ({ ready, state, error });
   const emitStatus = () => statusFns.forEach(fn => { try { fn(status()); } catch (_) {} });
   const setState = (s, err) => { state = s; error = err || ''; ready = s === 'ready'; emitStatus(); };
@@ -27,6 +32,7 @@
   function connect(next) {
     if (next) ls.set(Object.assign(settings(), next, { auto: true }));
     const s = settings(); wantOpen = true; clearTimeout(retry);
+    if (rest && rest()) return schedule();
     try { ws && ws.close(); } catch (_) {}
     setState('connecting');
     let sock;
@@ -61,7 +67,8 @@
     };
   }
   function schedule() { clearTimeout(retry); if (wantOpen) retry = setTimeout(() => connect(), 5000); }
-  function disconnect() { wantOpen = false; ls.set(Object.assign(settings(), { auto: false })); clearTimeout(retry); try { ws && ws.close(); } catch (_) {} setState('off'); }
+  function close() { wantOpen = false; clearTimeout(retry); try { ws && ws.close(); } catch (_) {} setState('off'); }
+  function disconnect() { ls.set(Object.assign(settings(), { auto: false })); close(); }
 
   function call(requestType, requestData) {
     if (!ready) return Promise.reject(new Error('Not connected to OBS'));
@@ -88,6 +95,13 @@
   function on(type, fn) { if (!handlers.has(type)) handlers.set(type, []); handlers.get(type).push(fn); return () => handlers.set(type, handlers.get(type).filter(f => f !== fn)); }
   function onStatus(fn) { statusFns.push(fn); fn(status()); }
 
-  window.BKOBS = { connect, disconnect, call, batch, on, subscribe, onStatus, settings, get ready() { return ready; }, status };
   if (settings().auto) setTimeout(() => connect(), 300);
+  return { connect, disconnect, close, call, batch, on, subscribe, onStatus, settings, get ready() { return ready; }, status };
+  }
+  window.BKOBS = makeLink();
+  const off = window.BKOffline = makeLink({ port: OFFLINE_PORT }, () => window.BKOBS.ready || +window.BKOBS.settings().port === OFFLINE_PORT);
+  // Connect and Disconnect in the panel count for both
+  const { connect, disconnect } = window.BKOBS;
+  window.BKOBS.connect = s => { connect(s); off.connect(); };
+  window.BKOBS.disconnect = () => { disconnect(); off.close(); };
 })();

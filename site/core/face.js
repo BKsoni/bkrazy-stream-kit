@@ -19,23 +19,24 @@
     })().catch(e => { loading = null; throw e; }));
   }
   /* camera = OBS source name; area() = { x, y, s } the square to look at, as a share of the picture's width and height in source pixels ÷ width;
-     found(p) gets the two eyes in the same units, or null when the face is gone for a moment */
-  async function start(camera, area, found) {
+     found(p, all, t) gets the two eyes in the same units, or null when the face is gone for a moment; all = eyes, nose, mouth, ears, t = when the picture was taken.
+     link = which OBS (BKOBS, or BKOffline for the offline recording setup), every = ms between two looks. One user at a time: a new start ends the one before */
+  async function start(camera, area, found, { link = window.BKOBS, every = EVERY } = {}) {
     const me = ++run; let misses = 0;
     await load();
     while (me === run) {
-      const t0 = performance.now(); let spent = 0;
+      const t0 = performance.now(), shot = Date.now() + 8; let spent = 0;      // OBS takes the picture on its next frame
       try {
-        const { imageData } = await window.BKOBS.call('GetSourceScreenshot', { sourceName: camera, imageFormat: 'jpg', imageWidth: 320, imageCompressionQuality: 70 });
+        const { imageData } = await link.call('GetSourceScreenshot', { sourceName: camera, imageFormat: 'jpg', imageWidth: 320, imageCompressionQuality: 70 });
         const t1 = performance.now(), bmp = await createImageBitmap(await (await fetch(imageData)).blob()); if (me !== run) return;
         const a = area(), k = bmp.width;
         ctx.fillRect(0, 0, SIZE, SIZE); ctx.drawImage(bmp, a.x * k, a.y * k, a.s * k, a.s * k, 0, 0, SIZE, SIZE); bmp.close();
         const best = det.detect(canvas).detections.sort((p, q) => q.boundingBox.width - p.boundingBox.width)[0];
         spent = performance.now() - t1; stats.n++; stats.ms += spent;
-        if (best) { misses = 0; found(best.keypoints.slice(0, 2).map(p => ({ x: a.x + p.x * a.s, y: a.y + p.y * a.s }))); }
-        else if (++misses === 6) found(null);
-      } catch (e) { if (me !== run || !window.BKOBS.ready) return; await sleep(500); }
-      await sleep(Math.max(10, EVERY - (performance.now() - t0), spent * DUTY));
+        if (best) { misses = 0; const all = best.keypoints.map(p => ({ x: a.x + p.x * a.s, y: a.y + p.y * a.s })); found(all.slice(0, 2), all, shot); }
+        else if (++misses === 6) found(null, null, shot);
+      } catch (e) { if (me !== run || !link.ready) return; await sleep(500); }
+      await sleep(Math.max(10, every - (performance.now() - t0), spent * DUTY));
     }
   }
   function stop() { run++; }

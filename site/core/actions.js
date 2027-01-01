@@ -16,7 +16,6 @@
   const defs = new Map(), last = new Map(), runFns = [];
   const itemName = (id, d) => `⚡ ${d.label} [${id}]`;
   const idFrom = name => { const m = /\[([\w.-]+)\]\s*$/.exec(name || ''); return m && m[1]; };
-  let items = new Map();                                           // sceneItemId → action id
 
   function define(id, d) { defs.set(id, Object.assign({ group: 'Other' }, d)); }
   function list() { return [...defs.entries()].map(([id, d]) => Object.assign({ id, obsName: itemName(id, d) }, d)); }
@@ -29,9 +28,14 @@
   }
   const onRun = fn => runFns.push(fn);
 
-  /* ---- OBS hotkey bridge ---- */
+  /* ---- OBS hotkey bridge ----
+     One per OBS link. The normal one takes every action except those marked { offline: true }; the offline recording setup (core/characters.js)
+     has its own, which takes only the actions it asks for. */
+  function makeBridge(link, mine) {
+  let items = new Map();                                           // sceneItemId → action id
+  const defsHere = () => list().filter(mine);
   async function refreshItems() {
-    const OBS = window.BKOBS; items = new Map();
+    const OBS = link(); items = new Map();
     try {
       const r = await OBS.call('GetSceneItemList', { sceneName: SCENE });
       r.sceneItems.forEach(it => { const id = idFrom(it.sourceName); if (id) items.set(it.sceneItemId, id); });
@@ -41,14 +45,14 @@
   /* creates the "BK Hotkeys" scene and one trigger source per action; safe to run again.
      topUp = only add triggers for actions that are new in the kit; removes nothing (runs by itself when OBS links) */
   async function setupObs({ topUp = false } = {}) {
-    const OBS = window.BKOBS;
+    const OBS = link();
     const scenes = (await OBS.call('GetSceneList')).scenes.map(s => s.sceneName);
     if (topUp && !scenes.includes(SCENE)) return 0;                // never set up before: wait for the button
     if (!scenes.includes(SCENE)) await OBS.call('CreateScene', { sceneName: SCENE });
     const inputs = new Set((await OBS.call('GetInputList')).inputs.map(i => i.inputName));
     const have = new Set((await OBS.call('GetSceneItemList', { sceneName: SCENE })).sceneItems.map(i => i.sourceName));
     let added = 0;
-    for (const a of list()) {
+    for (const a of defsHere()) {
       if (have.has(a.obsName)) continue;
       if (inputs.has(a.obsName)) await OBS.call('CreateSceneItem', { sceneName: SCENE, sourceName: a.obsName, sceneItemEnabled: false });
       else await OBS.call('CreateInput', { sceneName: SCENE, inputName: a.obsName, inputKind: 'color_source_v3', inputSettings: { width: 2, height: 2, color: 0 }, sceneItemEnabled: false });
@@ -64,12 +68,12 @@
   }
   /* a hold source must be hidden again before the next key down can show it (it stays shown if only OBS's own "Show" was bound) */
   async function rearm(id) {
-    const OBS = window.BKOBS; if (!OBS.ready) return;
+    const OBS = link(); if (!OBS.ready) return;
     try { for (const [sceneItemId, x] of items) if (x === id) { if ((await OBS.call('GetSceneItemEnabled', { sceneName: SCENE, sceneItemId })).sceneItemEnabled) await OBS.call('SetSceneItemEnabled', { sceneName: SCENE, sceneItemId, sceneItemEnabled: false }); } } catch (_) {}
   }
   function bridge() {
-    const OBS = window.BKOBS; if (!OBS) return;
-    OBS.onStatus(s => { if (s.ready) setupObs({ topUp: true }).catch(() => {}).then(refreshItems).then(() => defs.forEach((d, id) => d.hold && rearm(id))); });
+    const OBS = link(); if (!OBS) return;
+    OBS.onStatus(s => { if (s.ready) setupObs({ topUp: true }).catch(() => {}).then(refreshItems).then(() => defsHere().forEach(d => d.hold && rearm(d.id))); });
     OBS.on('SceneItemCreated', d => { if (d.sceneName === SCENE) refreshItems(); });
     OBS.on('SceneItemEnableStateChanged', async d => {
       if (d.sceneName !== SCENE) return;
@@ -82,5 +86,7 @@
     });
   }
 
-  window.BKActions = { define, list, run, onRun, setupObs, rearm, bridge, SCENE };
+  return { setupObs, rearm, bridge };
+  }
+  window.BKActions = Object.assign({ define, list, run, onRun, makeBridge, SCENE }, makeBridge(() => window.BKOBS, a => !a.offline));
 })();

@@ -47,9 +47,13 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 
 - **Characters** (`site/characters.json`, spec in `CHARACTERS.md`): roleplay characters with props and voice on one key. Read `CHARACTERS.md` before any work on them: it says what is still to build,
   and the two things a separate video project relies on (the character file and the character log of a recording). Raise `version` in the file with every change.
+  **Only step 1 exists** (Aura Seth, offline setup only; `built` stays `false`). `core/characters.js` (dock) reads the cast, switches, and is the only user of `BKOffline`, the second OBS link (port 4466, `core/obs.js`);
+  never let another feature use that link. `scenes/character.html` draws the props, `core/character-pose.js` works out where the head is. Measured on real recordings: without a cam delay the props slide on fast moves,
+  with 0.2 s ("BK Cam Delay" scene, mic the same) they sit still; the delay never changes during a recording. Actions marked `offline: true` get triggers only in the offline collection.
+  Art = `assets/characters/<id>/art.json` plus pictures, drawn by `scripts/make_character_props.py`; a character without art is not offered. No green, and no shadow beside the body. Never write the settings of a "BK Voice · " filter.
 - **Offline recording** (`offline-recording/`, outside `site/`, never deployed): OBS profile + scene collection for 3840x1080 facecam + game recordings. No overlays there. Leave device ids blank (this repo is public).
   `Start Offline Recording.cmd` opens OBS on another WebSocket port on purpose, so the dock (mic modes, replay buffer) cannot connect and change that collection.
-  Only the characters may connect there: see "The offline OBS setup" in `CHARACTERS.md`.
+  Only the characters connect there (`core/characters.js`): see "The offline OBS setup" in `CHARACTERS.md`.
 
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
@@ -57,5 +61,5 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 3. Keep each asset under 15 MB; prefer JPG/WebP and short MP4 loops.
 4. Do not commit secrets, and never put real passwords or stream keys in any file.
 5. Put changes on a branch and open a pull request; do not push straight to `main`.
-6. Keep the OBS URL scheme stable: `/?scene=starting|chatting|live|brb|ending|music|replay|focus` and `/control.html`. OBS sources depend on it.
+6. Keep the OBS URL scheme stable: `/?scene=starting|chatting|live|brb|ending|music|replay|focus|character` and `/control.html`. OBS sources depend on it.
 7. Describe the change in the PR in one or two plain sentences (a streamer, not an engineer, will read it).

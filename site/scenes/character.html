@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BKRazy · Character props</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } canvas { position: absolute; left: 0; top: 0; }</style>
+<script src="../core/character-pose.js"></script>
+</head>
+<body>
+<!-- The props of the character who is on, right above the cam in OBS and exactly as big as the cam's box. The dock (core/characters.js) says who and where.
+     No character, no face: nothing is drawn. It draws only props: no glow, smoke or shadow beside the face, because the recording has a real green screen. -->
+<canvas id="c"></canvas>
+<script>
+  const q = new URLSearchParams(location.search), canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+  const pose = BKPose(), rad = Math.PI / 180, art = {}, SHOWN = 30;      // SHOWN = ms until a picture drawn here is in the OBS picture
+  let id = 'bk', lag = 0, trim = 0, alpha = 0, dirty = null, prev = 0, neck = null;
+  const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; dirty = null; }; addEventListener('resize', size); size();
+
+  /* assets/characters/<id>/art.json lists the props, this knows two places to wear them: head and neck. Units in there: 1 = the distance between the eyes */
+  async function load(who) {
+    if (who in art) return; art[who] = null;
+    try {
+      const dir = `../assets/characters/${who}/`, a = await (await fetch(dir + 'art.json')).json();
+      await Promise.all(a.props.map(async p => { p.img = new Image(); p.img.src = dir + p.src; await p.img.decode(); }));
+      art[who] = a.props;
+    } catch (e) { delete art[who]; console.warn('[character]', who, e); }
+  }
+
+  /* the two views next to an angle, and how much of each */
+  function views(list, v) { v = Math.max(list[0], Math.min(list[list.length - 1], v)); let i = 0; while (i < list.length - 2 && v > list[i + 1]) i++; const f = (v - list[i]) / (list[i + 1] - list[i]); return [[i, 1 - f], [i + 1, f]]; }
+  const buf = document.createElement('canvas'), bx = buf.getContext('2d');
+  function picture(p, s) {                                          // a prop turned like the head is: blended from the four nearest views
+    if (!p.yaws) return p.img;
+    const w = p.img.naturalWidth / p.yaws.length, h = p.img.naturalHeight / p.pitches.length;
+    if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; }
+    bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, w, h); bx.globalCompositeOperation = 'lighter';
+    for (const [c, a] of views(p.yaws, s.yaw)) for (const [r, b] of views(p.pitches, s.pitch)) if (a * b > .004) { bx.globalAlpha = a * b; bx.drawImage(p.img, c * w, r * h, w, h, 0, 0, w, h); }
+    return buf;
+  }
+  /* the neck stays behind when the head turns, nods and tilts: take the face back to "looking straight ahead" and hang the chain under it */
+  function neckOf(s, dt) {
+    const turn = s.yaw * rad, nod = s.pitch * rad, tilt = s.roll * rad * .55;
+    const sx = s.x - 1.0 * s.d * Math.sin(turn), sy = s.y - .9 * s.d * Math.sin(nod), down = 2.25 * s.d;
+    const to = { x: sx - Math.sin(tilt) * down, y: sy + Math.cos(tilt) * down, d: s.d, roll: s.roll * .3 };
+    if (!neck) return neck = to;
+    const far = Math.hypot(to.x - neck.x, to.y - neck.y) / s.d, f = 1 - Math.exp(-dt / (far > .25 ? 30 : 70)), g = 1 - Math.exp(-dt / 400);
+    return neck = { x: neck.x + (to.x - neck.x) * f, y: neck.y + (to.y - neck.y) * f, d: neck.d + (to.d - neck.d) * g, roll: neck.roll + (to.roll - neck.roll) * f };
+  }
+  /* the chin is in front of the neck: what hangs there never covers the face or the mouth */
+  function chin(s) {
+    const turn = s.yaw * rad; ctx.setTransform(1, 0, 0, 1, s.x, s.y); ctx.rotate(s.roll * rad); ctx.scale(s.d, s.d); ctx.translate(-.45 * Math.sin(turn), .35 + .3 * Math.sin(s.pitch * rad)); ctx.scale(1.08, 1.45);
+    const g = ctx.createRadialGradient(0, 0, .9, 0, 0, 1); g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent');
+    ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.globalCompositeOperation = 'source-over';
+  }
+  function draw(now) {                                              // now = the clock of this PC, in ms
+    const dt = Math.min(100, Math.max(1, now - prev)); prev = now;
+    if (dirty) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(...dirty); dirty = null; }
+    const props = art[id], s = props && pose.at(now + SHOWN - lag + trim);
+    if (s) hold = s; else if (!props) { alpha = 0; neck = null; return; }
+    alpha = Math.max(0, Math.min(1, alpha + (s ? dt / 90 : -dt / 180)));           // comes and goes softly, never stays on thin air
+    if (!alpha || !hold) { if (!s) neck = null; return; }
+    const n = neckOf(hold, dt), x0 = [], y0 = [];
+    for (const p of props) {
+      if (p.on === 'head' && p === props.find(x => x.on === 'head')) chin(hold);
+      const on = p.on === 'neck' ? n : hold, k = on.d / p.unit, img = picture(p, hold), w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      ctx.setTransform(1, 0, 0, 1, on.x, on.y); ctx.rotate(on.roll * rad); ctx.scale(k, k); ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, -p.at[0], -p.at[1]);
+      const R = Math.hypot(w, h) * k; x0.push(on.x - R, on.x + R); y0.push(on.y - R, on.y + R);
+    }
+    const l = Math.floor(Math.min(...x0)), t = Math.floor(Math.min(...y0)); dirty = [l, t, Math.ceil(Math.max(...x0)) - l, Math.ceil(Math.max(...y0)) - t];
+  }
+  let hold = null;
+
+  async function onMessage(m) {
+    if (!m) return;
+    if (m.type === 'character') { lag = m.lag || 0; trim = m.trim || 0; if (m.id !== id) { id = m.id; alpha = 0; hold = neck = null; pose.clear(); } (m.ready || []).concat(m.id).filter(x => x !== 'bk').forEach(load); }
+    if (m.type === 'character-face') { if (m.size && (m.size[0] !== canvas.width || m.size[1] !== canvas.height)) { const kx = canvas.width / m.size[0], ky = canvas.height / m.size[1]; if (m.k) m.k = m.k.map(p => [p[0] * kx, p[1] * ky]); } pose.add(m); }
+  }
+  let bc = null; try { bc = new BroadcastChannel('bkrazy-kit'); bc.onmessage = e => onMessage(e.data); } catch (_) {}
+  const hello = () => bc && bc.postMessage({ type: 'character-hello', _id: 'ch' + Date.now() + Math.random() });
+  if (!q.has('test')) {
+    hello(); const loop = () => { draw(Date.now()); requestAnimationFrame(loop); }; loop();
+    // a new version of the kit is picked up like in the other scenes, but never while a character is on
+    let known = null; setInterval(async () => { try { const v = (await (await fetch('../version.json?_=' + Date.now(), { cache: 'no-store' })).json()).version; if (known === null) known = v; else if (v && v !== known && id === 'bk') location.reload(); } catch (_) {} }, 60000);
+  }
+</script>
+</body>
+</html>

@@ -38,7 +38,7 @@
      (any other params pass through, e.g. ?scene=live&layout=classic). No scene → this hub page. */
   (function () {
     const q = new URLSearchParams(location.search), sc = q.get('scene');
-    if (!['starting', 'chatting', 'live', 'brb', 'ending', 'music', 'replay', 'focus'].includes(sc)) return;
+    if (!['starting', 'chatting', 'live', 'brb', 'ending', 'music', 'replay', 'focus', 'character'].includes(sc)) return;
     q.delete('scene');
     const rest = q.toString();
     location.replace(`scenes/${sc}.html${rest ? '?' + rest : ''}${location.hash}`);

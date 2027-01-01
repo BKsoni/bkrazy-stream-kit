@@ -223,6 +223,11 @@ window.BK_CONFIG = {
     taps: [{ ms: 120, db: -11 }, { ms: 250, db: -16 }, { ms: 390, db: -22 }],
   },
 
+  /* ---------------- OFFLINE RECORDING (Start Offline Recording.cmd) ----------------
+     Names in the OBS scene collection that the characters use there (characters.json, CHARACTERS.md).
+     delays = choices for showing cam and mic a little late, in ms, so the props sit still on a moving head */
+  offline: { collection: 'BKRazy Offline', scene: 'Facecam + Game', cam: 'Webcam', mic: 'Mic', delays: [0, 200] },
+
   /* ---------------- POP-UPS (press a key, it plays and leaves by itself) ----------------
      Shows over whichever kit scene is on, clear of your cam, the crosshair and the HUD. Each one gets a button at the top of the
      control panel and an OBS hotkey. Press again while it is up to hide it. Add one: copy the block and give it a new name.
