@@ -15,6 +15,7 @@
 <script src="core/mic.js"></script>
 <script src="core/moments.js"></script>
 <script src="core/face.js"></script>
+<script src="core/clothes.js"></script>
 <script src="core/focus.js"></script>
 <script src="core/popups.js"></script>
 <script src="core/characters.js"></script>
@@ -159,7 +160,7 @@
   <div class="cast" id="cast" hidden>
     <b>● Offline recording setup</b><div class="row" id="castBtns"></div><p class="note" id="castNote"></p><button id="castSetup">Set up the offline scene</button>
     <details id="castMore"><summary>Props and voice timing</summary>
-      <div class="row" id="castLag"></div><p class="note">With the delay, your cam and mic are both recorded 0.2 seconds late, so the props stay on your head when you move fast. Change it before a recording, not during one.</p>
+      <div class="row" id="castLag"></div><p class="note">With the delay, your cam and mic are both recorded 0.2 seconds late, so the coat and props stay on you when you move fast. Change it before a recording, not during one.</p>
       <div class="volrow"><span>Props early</span><input id="castTrim" type="range" min="-120" max="120" step="10" aria-label="Props earlier or later"><span id="castTrimN" style="width:52px"></span></div>
       <p class="note">Leave it at 0. If the shades trail behind your head, move it right. If they run ahead, move it left.</p></details>
   </div>
@@ -776,7 +777,7 @@
     const C = BKCharacters; $('cast').hidden = !C.linked; $('modes').hidden = C.linked; if (!C.linked) return;
     $('castBtns').innerHTML = ''; if (C.set) C.list.forEach(c => { const b = btn(`${c.name} · ${c.key}`, () => BKActions.run('character.' + c.id), c.id === C.on); b.title = c.who; $('castBtns').appendChild(b); });
     const off = C.list.filter(c => C.voices[c.id] && C.voices[c.id] !== 'ok').map(c => c.name);
-    $('castNote').textContent = C.note || (!C.here ? 'Connecting…' : !C.set ? 'Adds the props, a voice filter on your mic and the key triggers. Everything you have stays as it is.' : off.length ? `Voice is off for ${off.join(', ')}: pick the plugin in OBS, Mic → Filters → BK Voice · ${off[0]}. The props work without it.` : 'Props and voice are ready.');
+    $('castNote').textContent = C.note || (!C.here ? 'Connecting…' : !C.set ? 'Adds the props, a voice filter on your mic and the key triggers. Everything you have stays as it is.' : off.length ? `Voice is off for ${off.join(', ')}: pick the plugin in OBS, Mic → Filters → BK Voice · ${off[0]}. The props work without it.` : 'Props and voice are ready.') + (C.dressed && C.here && C.set ? (C.lag ? '' : ' Turn on the delay below, or the coat is late when you move.') + (BKClothes.ready && BKClothes.ms > 110 ? ` This PC needs ${BKClothes.ms} ms to find your clothes, so the coat may be late.` : '') : '');
     $('castSetup').hidden = !C.here; $('castSetup').textContent = C.set ? 'Check the setup again' : 'Set up the offline scene'; $('castMore').hidden = !C.set;
     $('castLag').innerHTML = ''; C.delays.forEach(ms => $('castLag').appendChild(btn(ms ? `Cam + mic delay ${ms / 1000} s` : 'No delay', () => BKCharacters.setLag(ms).catch(e => toast(e.message)), ms === C.lag)));
     $('castTrim').value = C.trim; $('castTrimN').textContent = (C.trim > 0 ? '+' : '') + C.trim + ' ms';

@@ -84,6 +84,9 @@ else:
             if art.parent.name not in [c.get('id') for c in people]: errors.append(f'assets/characters/{art.parent.name}: no character with this id')
             for p in json.loads(art.read_text(encoding='utf-8'))['props']:
                 if p['on'] not in ('head', 'neck') or not (art.parent / p['src']).exists(): errors.append(f"assets/characters/{art.parent.name}: prop {p.get('src')} is missing or has no place")
+            for k in ('coat', 'fur'):
+                o = json.loads(art.read_text(encoding='utf-8')).get('outfit')
+                if o and not (art.parent / o[k]).exists(): errors.append(f"assets/characters/{art.parent.name}: outfit picture {o[k]} is missing")
     except Exception as e:
         errors.append(f'characters.json cannot be read: {e!r}')
 

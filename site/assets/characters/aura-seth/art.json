@@ -1,8 +1,11 @@
 {
-  "note": "Drawn by scripts/make_character_props.py. on = head or neck, unit = pixels between the eyes, at = the pixel that sits there, yaws and pitches = the views in the picture, left to right and top to bottom",
+  "note": "Drawn by scripts/make_character_props.py and make_character_outfit.py. outfit = painted over the clothes, the neck props are then left out. on = head or neck, unit = pixels between the eyes, at = the pixel that sits there, mid = the middle of a big prop (right, back, up, in eye distances), yaws and pitches = the views in the picture, left to right and top to bottom",
   "props": [
     { "src": "chain.webp", "on": "neck", "unit": 246.15, "at": [320, 258] },
     { "src": "shades.webp", "on": "head", "unit": 197.5, "at": [352, 160],
-      "yaws": [-36, -30, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30, 36], "pitches": [-18, -9, 0, 9, 18] }
-  ]
+      "yaws": [-36, -30, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30, 36], "pitches": [-18, -9, 0, 9, 18] },
+    { "src": "hat.webp", "on": "head", "unit": 125.71, "at": [352, 358.5], "mid": [0, 1.25, 1.3],
+      "yaws": [-36, -27, -18, -9, 0, 9, 18, 27, 36], "pitches": [-18, -13.5, -9, -4.5, 0, 4.5, 9, 13.5, 18] }
+  ],
+  "outfit": { "coat": "coat.webp", "fur": "fur.webp", "unit": 166.67, "at": [750, 241.6] }
 }

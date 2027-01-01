@@ -17,7 +17,7 @@
   const PROPS = 'BK Character', DELAY = 'BK Cam Delay', FILTER = 'BK Delay', VOICE = 'BK Voice · ', KEY = 'bk-character', LOOK = 60, VST = 'vst_filter';
   const O = () => window.BKOffline;
   let cast = [], ready = [], send = () => {}, sendFast = () => {}, toast = () => {}, notify = () => {}, baseUrl = '', keys = null, bridged = false;
-  let want = 'bk', now = null, running = null, here = false, set = false, lag = 0, voices = {}, box = null, face = null, looked = 0, note = '';
+  let want = 'bk', now = null, running = null, here = false, set = false, lag = 0, voices = {}, looks = {}, box = null, face = null, looked = 0, note = '';
 
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
   const write = p => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(read(), p))); } catch (_) {} };
@@ -62,10 +62,17 @@
     face = { x: (eyes[0].x + eyes[1].x) / 2, y: (eyes[0].y + eyes[1].y) / 2, w: Math.hypot(eyes[0].x - eyes[1].x, eyes[0].y - eyes[1].y) || .1 };
     sendFast({ type: 'character-face', t, size: [box.w, box.h], k: all.map(p => [Math.round((box.X(p.x * box.sw) - box.x) * 10) / 10, Math.round((box.Y(p.y * box.sw) - box.y) * 10) / 10]) });
   }
+  /* ---- outfit: which part of the picture is clothes. In the scene's pixels, like the face ---- */
+  const dressed = id => !!(looks[id] && looks[id].outfit);
+  function clothes(bmp, t) {
+    const where = { type: 'character-clothes', t, size: [box.w, box.h], map: [box.X(0) - box.x, box.Y(0) - box.y, box.X(box.sw) - box.x, box.Y(box.sh) - box.y] };
+    return window.BKClothes.look(bmp, face ? (face.y + face.w * 1.9) * box.sw / box.sh : .6, r => { if (want !== 'bk') sendFast(Object.assign(r, where)); });
+  }
   async function track(on) {
     if (!on) { face = null; return window.BKFace.stop(); }
     await findBox(); if (!(box.sw > 0)) throw new Error('Your camera is not giving a picture');
-    face = null; window.BKFace.start(cfg.cam, area, found, { link: O(), every: LOOK }).catch(e => { console.warn('[face]', e); toast('The props cannot find your face: ' + e.message); });
+    let also = null; if (dressed(on)) { window.BKClothes.load().then(notify, e => toast(e.message || String(e))); also = (bmp, t) => window.BKClothes.ready && clothes(bmp, t); }
+    face = null; window.BKFace.start(cfg.cam, area, found, { link: O(), every: also ? 40 : LOOK, also }).catch(e => { console.warn('[face]', e); toast('The props cannot find your face: ' + e.message); });
   }
 
   /* ---- voice ---- */
@@ -87,7 +94,7 @@
     if (!here) throw new Error('Open OBS with "Start Offline Recording" first');
     if (!set && id !== 'bk') throw new Error('Press "Set up the offline scene" first');
     tell(id);
-    const [v, t] = await Promise.allSettled([voice(id), track(id !== 'bk')]); now = id;
+    const [v, t] = await Promise.allSettled([voice(id), track(id !== 'bk' && id)]); now = id;
     if (v.status === 'rejected') toast('Voice: ' + v.reason.message); if (t.status === 'rejected') throw t.reason;
   }
   function drive() {
@@ -128,7 +135,9 @@
       }
       await readVoices();
     }
-    await keys.setupObs(); set = true; notify();
+    await keys.setupObs(); set = true;
+    if (read().delay === undefined && !lag && ready.some(dressed)) await setLag(Math.max(...cfg.delays));       // an outfit has to sit exactly on the clothes: start with the delay, the buttons change it
+    notify();
   }
   /* the props sit directly above the cam, or above its delayed copy */
   async function above(list, me) {
@@ -145,7 +154,7 @@
   async function setLag(ms) {
     const o = O(); if (!here || !set) throw new Error('Press "Set up the offline scene" first');
     if (await recording()) throw new Error('Not while recording. Stop first');
-    const was = await readLag(); if (ms === was) return notify();
+    write({ delay: ms }); const was = await readLag(); if (ms === was) return notify();
     await findBox(); const cam = box.item, { baseWidth: W, baseHeight: H } = await o.call('GetVideoSettings');
     if (ms && !(await scenes()).includes(DELAY)) await o.call('CreateScene', { sceneName: DELAY });
     let late = (await items(cfg.scene)).find(i => i.sourceName === DELAY);
@@ -180,13 +189,13 @@
     if (!list) { note = `There is no scene "${cfg.scene}".`; return notify(); }
     here = true; set = list.some(i => i.sourceName === PROPS) && (await scenes()).includes(window.BKActions.SCENE);
     await readLag().catch(() => {}); await drive();                // always start as BK, with the normal voice
-    if (set) window.BKFace.load().catch(e => console.warn('[face]', e));
+    if (set) window.BKFace.load().then(() => ready.some(dressed) && window.BKClothes.load()).then(notify, e => console.warn('[face]', e));
   }
   async function init(o) {
     ({ send = send, sendFast = sendFast, toast = toast, notify = notify, baseUrl = baseUrl } = o);
     try {
       cast = (await (await fetch(baseUrl + 'characters.json', { cache: 'no-cache' })).json()).characters;
-      const art = await Promise.all(cast.map(c => c.id === 'bk' || fetch(`${baseUrl}assets/characters/${c.id}/art.json`, { cache: 'no-cache' }).then(r => r.ok, () => false)));
+      const art = await Promise.all(cast.map(c => c.id === 'bk' || fetch(`${baseUrl}assets/characters/${c.id}/art.json`, { cache: 'no-cache' }).then(async r => r.ok && (looks[c.id] = await r.json()), () => false)));
       ready = cast.filter((c, i) => art[i]).map(c => c.id);
     } catch (e) { note = 'characters.json cannot be read.'; return notify(); }
     for (const id of ready) window.BKActions.define('character.' + id, { label: person(id).name, group: 'Characters', offline: true, run: () => press(id) });
@@ -207,5 +216,6 @@
     setTrim(v) { write({ trim: Math.max(-120, Math.min(120, Math.round(v) || 0)) }); tell(now || 'bk'); notify(); },
     get trim() { return trim(); }, get list() { return ready.map(person); }, get on() { return want; }, get here() { return here; }, get set() { return set; }, get linked() { return O().ready; },
     get lag() { return lag; }, get voices() { return voices; }, get note() { return note; },
+    get dressed() { return ready.some(dressed); },
   };
 })();
