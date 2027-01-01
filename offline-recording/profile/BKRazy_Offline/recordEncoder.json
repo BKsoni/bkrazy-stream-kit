@@ -1,0 +1,7 @@
+{
+  "rate_control": "CQP",
+  "cqp": 19,
+  "preset": "balanced",
+  "profile": "high",
+  "keyint_sec": 1
+}

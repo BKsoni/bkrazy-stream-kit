@@ -51,6 +51,16 @@ Props must look like real objects with light and shadow, not flat cartoon sticke
 - Keep the present offline sound tracks as they are: 1 everything, 2 my mic, 3 game and friends. Add track 4: my mic without any character voice, so a bad voice can be repaired in editing. It must follow my mute button and must not be heard in track 1. Leave out track 4 on stream.
 - Do not change the offline recording's size, codec or quality.
 
+## The offline OBS setup
+It is in `offline-recording/`: profile and scene collection "BKRazy Offline", one scene "Facecam + Game", sources "Webcam" (left half, 1920x1080 at 0,0), "Game Capture" and the mic "Mic".
+
+- **The dock cannot reach it today, on purpose.** `Start Offline Recording.cmd` opens OBS on WebSocket port 4466 and the dock uses 4455, so that mic modes and the replay buffer stay out. Keep that protection. Give the dock an offline mode that connects to 4466 and runs only the characters: no replay buffer, no "BK Speak" or "BK Sing" filters, no echo, no change to "Offline - Noise cleanup". It must know by itself which of the two it is connected to, and show it.
+- In offline mode add only what is missing, over the WebSocket: the props source directly above "Webcam" and no wider than the left half, the "BK Voice" filters on "Mic", "BK Clean Mic", and the "BK Hotkeys" triggers for the characters. Running it again must change nothing.
+- **"BK Clean Mic"** is a second input with the same device as "Mic", made the way `core/mic.js` makes its echo copies. It goes to track 4 only, follows the mute, volume and device of "Mic", and starts muted until all of this is set. If the dock loses its connection, OBS cannot be told to mute it any more: find a way that never records me while I am muted, and test it. `findMic` in `core/mic.js` must never pick it as the mic.
+- The profile file here already has track 4. The profile inside my OBS does not. Turn it on there with `SetProfileParameter` (`AdvOut`: `RecTracks` 15, `Track4Bitrate` 256, `Track4Name` Clean mic), and check with a real recording that 4 tracks arrive. Track 1 must keep the highest bitrate.
+- **Never import the profile or scene collection over the ones in my OBS.** Mine has my devices and newer video settings (HEVC, CQP 24) than the files here.
+- OBS keeps hotkeys per scene collection, so F6, F7 and F8 must be set once for streaming and once for offline. Tell me so.
+
 ## The character log
 My video editor should know who is speaking when. During an offline recording, write every change to a small file next to the video, with the same name and the ending `.characters.json`:
 `{"version": 1, "cast": 1, "recording": "<file name>", "switches": [{"t": 0.0, "id": "bk"}, {"t": 12.4, "id": "aura-seth"}]}`
@@ -58,7 +68,7 @@ My video editor should know who is speaking when. During an offline recording, w
 
 ## Before you finish
 - Test: fast switching, face focus during a character, guitar mode during a character, Tune during a character, OBS restart, vertical and horizontal streams, and a 1 minute offline recording.
-- For that recording, check all 4 sound tracks, the log file, that nothing crosses the middle line, and that no green is in the props.
+- For that recording, mute the mic for a few seconds, then check all 4 sound tracks, the log file, that nothing crosses the middle line, and that no green is in the props.
 - `python3 scripts/validate.py` must print 0 errors. Extend the Characters entry in CLAUDE.md with how it works.
 - Set `built` to `true` in `site/characters.json` and raise its `version`.
 - Then give the streamer short steps: what to install, which keys to bind in OBS, and how to try it.
