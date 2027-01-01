@@ -45,6 +45,9 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
   OBS has no echo filter: the echo is delayed copies of the mic in the scene "BK Mic Echo", which must stay muted whenever the mic is muted, absent from the scene, or not singing.
   High-volume OBS events: `BKOBS.subscribe(flags, who)`, one `who` per feature.
 
+- **Characters** (`site/characters.json`, spec in `CHARACTERS.md`): roleplay characters with props and voice on one key. Read `CHARACTERS.md` before any work on them: it says what is still to build,
+  and the two things a separate video project relies on (the character file and the character log of a recording). Raise `version` in the file with every change.
+
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
 2. Keep both canvases exact: 1080x1920 (vertical, the default) and 1920x1080 (horizontal, `config.orientation` or the control panel switch). The live scene must stay transparent in both (it sits over the game and face cam): never give `body`, `html` or `#stage` an opaque background for it — inside OBS (`html.bk-obs`, set when `window.obsstudio` exists) the kit forces them transparent, including when the source size does not match the canvas (`bk-windowed`). Horizontal-only CSS lives in `site/core/kit-h.css` under `html[data-orient="h"]`; horizontal themes (`arcade`, `vice`, `studio`) set `horizontal: true` and are skipped in vertical. `[data-camside="left"]` mirrors the live HUD: the rects are flipped in `scenes/live.html`, so new HUD pieces need a width in `layoutsHorizontal.<name>.hud` to mirror correctly.

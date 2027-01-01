@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "built": false,
+  "characters": [
+    {
+      "id": "bk", "name": "BK", "key": "F6",
+      "who": "The streamer, as on every stream: fun, energetic, reacts to everything",
+      "job": "Takes the challenge and plays",
+      "body": "Normal energy",
+      "lines": [],
+      "props": [],
+      "voice": null,
+      "tag": null
+    },
+    {
+      "id": "aura-seth", "name": "Aura Seth", "key": "F7",
+      "who": "Calm, rich and never impressed. Bets aura points on everything",
+      "job": "Gives the challenge and judges it",
+      "body": "Leans back, hardly moves, speaks slowly, long pauses",
+      "lines": ["Das hazaar aura lagata hoon.", "Beta, aura minus.", "Theek tha."],
+      "props": ["large dark shades with a thin gold rim, big enough to cover real glasses", "heavy gold chain at the neck"],
+      "voice": { "semitones": -3, "formant": "slightly lower", "tone": "a little more bass" },
+      "tag": { "text": "AURA SETH", "sub": "", "color": "#e8b64c", "entry": "a short bass hit" }
+    },
+    {
+      "id": "lagesh", "name": "Lagesh", "key": "F8",
+      "who": "A sad soul. Everything in his life lags, and he blames lag for all of it",
+      "job": "Interrupts with bad advice and sad stories",
+      "body": "Shoulders down, looks away, sighs",
+      "lines": ["Bhai, lag tha!", "Meri toh zindagi hi buffering pe hai.", "Main hota toh ho jaata."],
+      "props": ["old maroon monkey cap above the eyes", "weak one-bar wifi sign floating over the head", "loading ring that turns while he is quiet"],
+      "voice": { "semitones": 3, "formant": "slightly higher", "tone": "thin and a bit nasal" },
+      "tag": { "text": "LAGESH", "sub": "999 ping", "color": "#8fa3b8", "entry": "a sad disconnect sound" }
+    }
+  ]
+}

@@ -65,6 +65,24 @@ if pj.exists():
     except Exception as e:
         errors.append(f'music/playlist.json is not valid JSON: {e}')
 
+# 2c. characters: the video planner and editor use this file too, so its shape must not drift (see CHARACTERS.md)
+cj = site / 'characters.json'
+if not cj.exists(): errors.append('characters.json is missing')
+else:
+    try:
+        cast = json.loads(cj.read_text(encoding='utf-8')); people = cast['characters']
+        if type(cast.get('version')) is not int or type(cast.get('built')) is not bool: errors.append('characters.json needs a whole number "version" and true or false in "built"')
+        if not people or people[0].get('id') != 'bk': errors.append('characters.json: the first character must be bk')
+        for k in ('id', 'key'):
+            vals = [c.get(k) for c in people]
+            if len(set(vals)) != len(vals): errors.append(f'characters.json: two characters share the same {k}')
+        for c in people:
+            if not re.fullmatch(r'[a-z0-9-]+', str(c.get('id', ''))): errors.append(f"characters.json: bad id {c.get('id')!r}")
+            for k in ('name', 'key', 'who', 'job', 'body', 'lines', 'props', 'voice', 'tag'):
+                if k not in c: errors.append(f"characters.json {c.get('id')}: {k} is missing")
+    except Exception as e:
+        errors.append(f'characters.json cannot be read: {e!r}')
+
 # 3. every page references files that exist
 for page in site.rglob('*.html'):
     for m in re.findall(r'''(?:src|href)="((?:\.\./)?[\w./-]+\.(?:js|css|png|jpg|mp4))"''', page.read_text(encoding='utf-8')):
