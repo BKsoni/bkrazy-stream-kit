@@ -9,8 +9,8 @@ It is separate from streaming: its own OBS profile and its own scene collection.
 2. Double-click **Start Offline Recording.cmd** to record, or **Start Streaming.cmd** to stream.
 
 Use these two files rather than the OBS menus. While OBS is in streaming mode, the BKRazy control panel keeps the replay buffer
-running, which locks the Profile menu, and it adds its own voice filters to whichever mic it finds. The offline file opens OBS so
-that the panel cannot connect, so your offline mic stays untouched. The panel showing "Cannot reach OBS" in offline mode is normal.
+running, which locks the Profile menu, and it adds its own voice filters to whichever mic it finds. The offline file opens OBS on
+another port, where only the characters of the panel can connect: it then shows "Offline recording setup", and your mic modes and replay buffer stay out.
 
 OBS remembers the last mode you used, so after an offline session open it with **Start Streaming.cmd** the first time.
 
