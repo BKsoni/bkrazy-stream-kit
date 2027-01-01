@@ -47,6 +47,9 @@ and reloads itself after each deploy, so anything you merge goes live on stream 
 
 - **Characters** (`site/characters.json`, spec in `CHARACTERS.md`): roleplay characters with props and voice on one key. Read `CHARACTERS.md` before any work on them: it says what is still to build,
   and the two things a separate video project relies on (the character file and the character log of a recording). Raise `version` in the file with every change.
+- **Offline recording** (`offline-recording/`, outside `site/`, never deployed): OBS profile + scene collection for 3840x1080 facecam + game recordings. No overlays there. Leave device ids blank (this repo is public).
+  `Start Offline Recording.cmd` opens OBS on another WebSocket port on purpose, so the dock (mic modes, replay buffer) cannot connect and change that collection.
+  Only the characters may connect there: see "The offline OBS setup" in `CHARACTERS.md`.
 
 ## Rules
 1. After any change run `python3 scripts/validate.py`; it must print 0 errors.
