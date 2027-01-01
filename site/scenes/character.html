@@ -3,38 +3,49 @@
 <head>
 <meta charset="utf-8">
 <title>BKRazy · Character props</title>
-<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } canvas { position: absolute; left: 0; top: 0; }</style>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } canvas { position: absolute; left: 0; top: 0; } canvas[hidden] { display: none; }</style>
 <script src="../core/character-pose.js"></script>
+<script src="../core/character-wear.js"></script>
 </head>
 <body>
 <!-- The props of the character who is on, right above the cam in OBS and exactly as big as the cam's box. The dock (core/characters.js) says who and where.
      No character, no face: nothing is drawn. It draws only props: no glow, smoke or shadow beside the face, because the recording has a real green screen. -->
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><canvas id="w" hidden></canvas>
 <script>
   const q = new URLSearchParams(location.search), canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
   const pose = BKPose(), rad = Math.PI / 180, art = {}, SHOWN = 30;      // SHOWN = ms until a picture drawn here is in the OBS picture
   let id = 'bk', lag = 0, trim = 0, alpha = 0, dirty = null, prev = 0, neck = null;
   const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; dirty = null; }; addEventListener('resize', size); size();
 
+  /* an outfit is painted over the clothes, in a canvas of its own (core/character-wear.js). Without it, or until the clothes are found: only the props */
+  const shown = document.getElementById('w'); let wear = null, outfit = 0; try { wear = BKWear(shown); } catch (e) { console.warn('[character] outfit', e); }
   /* assets/characters/<id>/art.json lists the props, this knows two places to wear them: head and neck. Units in there: 1 = the distance between the eyes */
   async function load(who) {
     if (who in art) return; art[who] = null;
     try {
       const dir = `../assets/characters/${who}/`, a = await (await fetch(dir + 'art.json')).json();
       await Promise.all(a.props.map(async p => { p.img = new Image(); p.img.src = dir + p.src; await p.img.decode(); }));
+      if (a.outfit && wear) { const o = a.outfit; for (const k of ['coat', 'fur']) { o[k + 'Img'] = new Image(); o[k + 'Img'].src = dir + o[k]; await o[k + 'Img'].decode(); } a.props.outfit = o; }
       art[who] = a.props;
     } catch (e) { delete art[who]; console.warn('[character]', who, e); }
   }
 
   /* the two views next to an angle, and how much of each */
   function views(list, v) { v = Math.max(list[0], Math.min(list[list.length - 1], v)); let i = 0; while (i < list.length - 2 && v > list[i + 1]) i++; const f = (v - list[i]) / (list[i + 1] - list[i]); return [[i, 1 - f], [i + 1, f]]; }
+  /* where a point of the head lands in the picture (right, down) after nodding and turning, the same way as in Blender */
+  function spot([x, y, z], yaw, pitch) { const a = pitch * rad, b = yaw * rad, Y = y * Math.cos(a) - z * Math.sin(a), Z = y * Math.sin(a) + z * Math.cos(a); return [x * Math.cos(b) - Y * Math.sin(b), -Z]; }
   const buf = document.createElement('canvas'), bx = buf.getContext('2d');
   function picture(p, s) {                                          // a prop turned like the head is: blended from the four nearest views
     if (!p.yaws) return p.img;
     const w = p.img.naturalWidth / p.yaws.length, h = p.img.naturalHeight / p.pitches.length;
     if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; }
     bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, w, h); bx.globalCompositeOperation = 'lighter';
-    for (const [c, a] of views(p.yaws, s.yaw)) for (const [r, b] of views(p.pitches, s.pitch)) if (a * b > .004) { bx.globalAlpha = a * b; bx.drawImage(p.img, c * w, r * h, w, h, 0, 0, w, h); }
+    // a big prop: every view is moved to where its middle belongs, and two views mix only halfway between them. Otherwise its edge looks double
+    const keen = l => p.mid ? l.map(([i, f]) => [i, Math.max(0, Math.min(1, (f - .5) * 4 + .5))]) : l, lim = (l, v) => Math.max(l[0], Math.min(l[l.length - 1], v)), to = p.mid && spot(p.mid, lim(p.yaws, s.yaw), lim(p.pitches, s.pitch));
+    for (const [c, a] of keen(views(p.yaws, s.yaw))) for (const [r, b] of keen(views(p.pitches, s.pitch))) if (a * b > .004) {
+      let x = 0, y = 0; if (to) { const v = spot(p.mid, p.yaws[c], p.pitches[r]); x = (to[0] - v[0]) * p.unit; y = (to[1] - v[1]) * p.unit; }
+      bx.globalAlpha = a * b; bx.drawImage(p.img, c * w, r * h, w, h, x, y, w, h);
+    }
     return buf;
   }
   /* the neck stays behind when the head turns, nods and tilts: take the face back to "looking straight ahead" and hang the chain under it */
@@ -56,24 +67,30 @@
     const dt = Math.min(100, Math.max(1, now - prev)); prev = now;
     if (dirty) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(...dirty); dirty = null; }
     const props = art[id], s = props && pose.at(now + SHOWN - lag + trim);
-    if (s) hold = s; else if (!props) { alpha = 0; neck = null; return; }
+    if (s) hold = s; else if (!props) { alpha = outfit = 0; neck = null; if (wear) wear.hide(); return; }
+    const when = now + SHOWN - lag + trim, dressed = !!(wear && props.outfit && hold && wear.fresh(when));
+    shown.hidden = !dressed; canvas.style.visibility = dressed ? 'hidden' : '';
     alpha = Math.max(0, Math.min(1, alpha + (s ? dt / 90 : -dt / 180)));           // comes and goes softly, never stays on thin air
-    if (!alpha || !hold) { if (!s) neck = null; return; }
-    const n = neckOf(hold, dt), x0 = [], y0 = [];
+    outfit = dressed ? Math.min(1, outfit + dt / 90) : 0;            // the coat stays while a hand hides the face
+    if (!hold || !(alpha || dressed)) { if (!s) neck = null; return; }
+    const n = s || !neck ? neckOf(hold, dt) : neck, x0 = [0], y0 = [0];
     for (const p of props) {
-      if (p.on === 'head' && p === props.find(x => x.on === 'head')) chin(hold);
+      if (dressed && p.on === 'neck' || !alpha) continue;            // the coat has its own chains
+      if (!dressed && p.on === 'head' && p === props.find(x => x.on === 'head')) chin(hold);
       const on = p.on === 'neck' ? n : hold, k = on.d / p.unit, img = picture(p, hold), w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
       ctx.setTransform(1, 0, 0, 1, on.x, on.y); ctx.rotate(on.roll * rad); ctx.scale(k, k); ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, -p.at[0], -p.at[1]);
       const R = Math.hypot(w, h) * k; x0.push(on.x - R, on.x + R); y0.push(on.y - R, on.y + R);
     }
     const l = Math.floor(Math.min(...x0)), t = Math.floor(Math.min(...y0)); dirty = [l, t, Math.ceil(Math.max(...x0)) - l, Math.ceil(Math.max(...y0)) - t];
+    if (dressed) { wear.wear(props.outfit); wear.draw({ t: when, neck: n, props: canvas, alpha: outfit }); }
   }
   let hold = null;
 
   async function onMessage(m) {
     if (!m) return;
-    if (m.type === 'character') { lag = m.lag || 0; trim = m.trim || 0; if (m.id !== id) { id = m.id; alpha = 0; hold = neck = null; pose.clear(); } (m.ready || []).concat(m.id).filter(x => x !== 'bk').forEach(load); }
+    if (m.type === 'character') { lag = m.lag || 0; trim = m.trim || 0; if (m.id !== id) { id = m.id; alpha = 0; hold = neck = null; pose.clear(); if (wear) { wear.clear(); wear.hide(); } } (m.ready || []).concat(m.id).filter(x => x !== 'bk').forEach(load); }
+    if (m.type === 'character-clothes' && wear && id !== 'bk') { const kx = canvas.width / m.size[0], ky = canvas.height / m.size[1]; wear.add({ t: m.t, w: m.w, h: m.h, px: m.px, map: [m.map[0] * kx, m.map[1] * ky, m.map[2] * kx, m.map[3] * ky] }); }
     if (m.type === 'character-face') { if (m.size && (m.size[0] !== canvas.width || m.size[1] !== canvas.height)) { const kx = canvas.width / m.size[0], ky = canvas.height / m.size[1]; if (m.k) m.k = m.k.map(p => [p[0] * kx, p[1] * ky]); } pose.add(m); }
   }
   let bc = null; try { bc = new BroadcastChannel('bkrazy-kit'); bc.onmessage = e => onMessage(e.data); } catch (_) {}

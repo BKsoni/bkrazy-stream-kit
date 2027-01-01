@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "built": false,
   "characters": [
     {
@@ -18,7 +18,7 @@
       "job": "Gives the challenge and judges it",
       "body": "Leans back, hardly moves, speaks slowly, long pauses",
       "lines": ["Das hazaar aura lagata hoon.", "Beta, aura minus.", "Theek tha."],
-      "props": ["large dark shades with a thin gold rim, big enough to cover real glasses", "heavy gold chain at the neck"],
+      "props": ["large dark shades with a thin gold rim, big enough to cover real glasses", "heavy gold chain at the neck", "black hat with a gold band", "long fur coat over a dark red jacket with gold buttons and embroidery"],
       "voice": { "semitones": -3, "formant": "slightly lower", "tone": "a little more bass" },
       "tag": { "text": "AURA SETH", "sub": "", "color": "#e8b64c", "entry": "a short bass hit" }
     },
